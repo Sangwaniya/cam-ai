@@ -151,7 +151,7 @@ class Pipeline(threading.Thread):
                                     )
                                     self.event_queue.put((event, frame.copy()))
                                     fired = True
-                            else:
+                            elif self.tripwire is not None:
                                 # Fallback: tripwire crossing mode (when no ROI is set)
                                 if tid in self.track_history:
                                     prev_point = self.track_history[tid][-1]
