@@ -19,7 +19,16 @@ from contextlib import asynccontextmanager
 
 # Load configuration
 with open("config.yaml", "r") as f:
-    config = yaml.safe_load(f)
+    config = yaml.safe_load(f) or {}
+
+# Streams may be empty on a fresh setup - sources are added from the dashboard UI
+if not config.get('streams'):
+    config['streams'] = {}
+
+def save_config():
+    """Persist the in-memory config back to config.yaml"""
+    with open('config.yaml', 'w') as f:
+        yaml.dump(config, f, default_flow_style=False)
 
 # Global State
 event_queue = queue.Queue()
@@ -128,9 +137,69 @@ async def update_roi(data: ROIUpdate):
     pipeline.update_roi(data.roi)
     # Also persist to config.yaml
     config['streams'][data.stream_id]['roi'] = data.roi
-    with open('config.yaml', 'w') as f:
-        yaml.dump(config, f, default_flow_style=False)
+    save_config()
     return {"status": "ok", "stream_id": data.stream_id}
+
+
+class StreamCreate(BaseModel):
+    stream_id: Optional[str] = None
+    name: Optional[str] = None
+    source: str
+    priority: int = 5
+
+@app.get("/api/streams")
+async def list_streams():
+    """List all configured streams and their runtime status"""
+    return {
+        sid: {
+            "name": s.get("name", sid),
+            "source": str(s.get("source", "")),
+            "priority": s.get("priority", 5),
+            "roi": s.get("roi"),
+            "running": sid in pipelines and pipelines[sid].running,
+        }
+        for sid, s in config['streams'].items()
+    }
+
+@app.post("/api/streams")
+async def add_stream(data: StreamCreate):
+    """Add a new camera source at runtime and persist it to config.yaml"""
+    stream_id = data.stream_id
+    if not stream_id:
+        i = 1
+        while f"cam{i}" in config['streams']:
+            i += 1
+        stream_id = f"cam{i}"
+    if stream_id in config['streams']:
+        return {"error": f"Stream {stream_id} already exists"}
+    if not data.source or not data.source.strip():
+        return {"error": "Video source is required"}
+
+    config['streams'][stream_id] = {
+        "name": data.name or stream_id,
+        "source": data.source.strip(),
+        "priority": data.priority,
+        "roi": None,
+        "tripwire": None,
+    }
+    save_config()
+
+    p = Pipeline(stream_id, config, scheduler, event_queue)
+    p.start()
+    pipelines[stream_id] = p
+    return {"status": "ok", "stream_id": stream_id}
+
+@app.delete("/api/streams/{stream_id}")
+async def delete_stream(stream_id: str):
+    """Stop and remove a camera source, persisting the change to config.yaml"""
+    if stream_id not in config['streams']:
+        return {"error": f"Stream {stream_id} not found"}
+    p = pipelines.pop(stream_id, None)
+    if p:
+        p.stop()
+    del config['streams'][stream_id]
+    save_config()
+    return {"status": "ok", "stream_id": stream_id}
 
 @app.post("/api/toggle-motion")
 async def toggle_motion(show: bool = True):
