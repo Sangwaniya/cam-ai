@@ -5,11 +5,12 @@ class Detector:
     """
     Tier 2 GPU-bound object detector and tracker using YOLOv11 and ByteTrack.
     """
-    def __init__(self, stream_id, model_path="yolo11n.pt", classes_of_interest=None, buckets=None):
+    def __init__(self, stream_id, model_path="yolo11n.pt", classes_of_interest=None, buckets=None, conf=0.25):
         self.stream_id = stream_id
         self.model = YOLO(model_path)
         self.classes_of_interest = classes_of_interest or []
         self.buckets = buckets or {}
+        self.conf = conf
 
     def get_bucket(self, class_name):
         """Map fine YOLO classes (e.g. 'person') to buckets (e.g. 'human')"""
@@ -24,7 +25,7 @@ class Detector:
         Returns a list of tracking dictionaries.
         """
         # persist=True maintains ByteTrack history across frames
-        results = self.model.track(frame, persist=True, tracker="bytetrack.yaml", verbose=False)
+        results = self.model.track(frame, persist=True, tracker="bytetrack.yaml", conf=self.conf, verbose=False)
         detections = []
         
         if len(results) > 0 and results[0].boxes is not None and results[0].boxes.id is not None:

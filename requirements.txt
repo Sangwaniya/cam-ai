@@ -4,3 +4,6 @@ ultralytics
 opencv-python
 pyyaml
 websockets
+psutil
+nvidia-ml-py
+imageio[ffmpeg]
