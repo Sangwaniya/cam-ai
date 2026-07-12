@@ -35,6 +35,8 @@ python app.py
 open http://localhost:8000
 ```
 
+> **Note:** The default `config.yaml` ships with **no cameras configured**. On first launch the dashboard will prompt you to add a video source (RTSP, MJPEG/HTTP, local file, or webcam index). Cameras can be added/removed live via the **\u2795 Add Camera** button and are persisted to `config.yaml`. See `config.example.yaml` for the full configuration format.
+
 ## Tech Stack
 
 - **Backend**: Python 3.11+, FastAPI, Uvicorn, OpenCV, Ultralytics YOLOv11, NumPy

@@ -34,8 +34,11 @@ class Pipeline(threading.Thread):
         if str(self.source).isdigit():
             self.source = int(self.source)
             
-        self.tripwire_coords = self.stream_config['tripwire']
-        self.tripwire = Tripwire(tuple(self.tripwire_coords[0]), tuple(self.tripwire_coords[1]))
+        self.tripwire_coords = self.stream_config.get('tripwire')
+        if self.tripwire_coords:
+            self.tripwire = Tripwire(tuple(self.tripwire_coords[0]), tuple(self.tripwire_coords[1]))
+        else:
+            self.tripwire = None
         self.roi_percents = self.stream_config.get('roi', None)
         
         # Core engines
@@ -148,7 +151,7 @@ class Pipeline(threading.Thread):
                                     )
                                     self.event_queue.put((event, frame.copy()))
                                     fired = True
-                            else:
+                            elif self.tripwire is not None:
                                 # Fallback: tripwire crossing mode (when no ROI is set)
                                 if tid in self.track_history:
                                     prev_point = self.track_history[tid][-1]

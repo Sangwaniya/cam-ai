@@ -1,0 +1,111 @@
+# =============================================================================
+# Camai - Example Configuration
+# =============================================================================
+# Copy the entries you need into config.yaml (or use the dashboard UI to add
+# cameras - they are persisted to config.yaml automatically).
+#
+# Each stream supports:
+#   name      : Display name shown on the dashboard
+#   source    : Video source - see supported formats below
+#   priority  : 1-10, higher priority streams get GPU slots first
+#   roi       : Security zone polygon as normalized [x, y] pairs (0.0-1.0).
+#               Easiest to draw it on the dashboard - leave as null here.
+#   tripwire  : Optional line [[x1, y1], [x2, y2]] in pixel coordinates.
+#               Used as fallback intrusion trigger when no ROI is set.
+#               Set to null to disable.
+#
+# Supported source formats (anything OpenCV VideoCapture accepts):
+#   - Local video file  : test_video.mp4  or  /path/to/recording.mp4
+#   - RTSP stream       : rtsp://user:pass@192.168.1.50:554/stream1
+#   - MJPEG over HTTP   : http://camera-host/mjpg/video.mjpg
+#   - HLS stream        : https://host/live/playlist.m3u8
+#   - Local webcam      : "0" (device index as a string)
+# =============================================================================
+
+streams:
+  cam1:
+    name: Front Gate (RTSP)
+    source: rtsp://admin:password@192.168.1.50:554/stream1
+    priority: 10
+    roi: null
+    tripwire: null
+
+  cam2:
+    name: Parking Lot (MJPEG)
+    source: http://camera-host/mjpg/video.mjpg
+    priority: 8
+    roi: null
+    tripwire: null
+
+  cam3:
+    name: Recorded Footage (file)
+    source: test_video.mp4
+    priority: 5
+    roi: null
+    tripwire:
+    - - 380
+      - -1000
+    - - 380
+      - 2000
+
+  cam4:
+    name: Local Webcam
+    source: "0"
+    priority: 5
+    roi: null
+    tripwire: null
+
+# -----------------------------------------------------------------------------
+# Detection classes and grouping buckets (defaults shown)
+# -----------------------------------------------------------------------------
+buckets:
+  human:
+  - person
+  animal:
+  - dog
+  - cat
+  - cow
+  - horse
+  - sheep
+  - elephant
+  - bear
+  - zebra
+  - giraffe
+  object:
+  - car
+  - truck
+  - motorcycle
+  - bicycle
+  - bus
+  - boat
+  - backpack
+  - suitcase
+
+classes_of_interest:
+- person
+- dog
+- cat
+- cow
+- horse
+- sheep
+- elephant
+- bear
+- zebra
+- giraffe
+- car
+- truck
+- motorcycle
+- bicycle
+- bus
+- boat
+- backpack
+- suitcase
+
+# -----------------------------------------------------------------------------
+# System tuning
+# -----------------------------------------------------------------------------
+system:
+  log_level: INFO
+  max_batch_size: 4     # Max concurrent GPU inference slots
+  motion_fps: 5         # Tier-1 CPU motion check frequency
+  motion_threshold: 500 # Min changed pixels to count as motion

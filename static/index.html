@@ -19,9 +19,12 @@
         .btn:hover { transform: translateY(-1px); }
         .btn-draw { background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; box-shadow: 0 4px 15px rgba(234,179,8,0.3); }
         .btn-draw.active { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; box-shadow: 0 4px 15px rgba(34,197,94,0.3); }
+        .btn-add { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; box-shadow: 0 4px 15px rgba(59,130,246,0.3); }
         .btn-shutdown { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; box-shadow: 0 4px 15px rgba(220,38,38,0.3); }
         .btn-toggle { background: #222; color: #aaa; border: 1px solid #333; box-shadow: none; }
         .btn-toggle.on { background: rgba(34,197,94,0.15); color: #22c55e; border-color: #22c55e; }
+        .btn-secondary { background: #222; color: #aaa; border: 1px solid #333; }
+        .btn-secondary:hover { color: #e0e0e0; border-color: #555; }
         
         /* Drawing toolbar */
         .draw-toolbar { 
@@ -62,7 +65,7 @@
             display: none;
         }
         .video-card .card-footer .roi-badge.visible { display: inline-block; }
-        .video-card .card-footer .roi-actions { display: flex; gap: 6px; }
+        .video-card .card-footer .roi-actions { display: flex; gap: 6px; align-items: center; }
         .roi-delete-btn { 
             background: rgba(220,38,38,0.15); color: #ef4444; border: none; 
             padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; 
@@ -70,6 +73,12 @@
         }
         .roi-delete-btn.visible { display: inline-block; }
         .roi-delete-btn:hover { background: rgba(220,38,38,0.3); }
+        .cam-delete-btn {
+            background: transparent; color: #666; border: 1px solid #333;
+            padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .cam-delete-btn:hover { color: #ef4444; border-color: #ef4444; background: rgba(220,38,38,0.08); }
         
         .draw-canvas { 
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
@@ -84,6 +93,40 @@
             font-size: 0.95rem; animation: bannerPulse 0.5s ease;
         }
         @keyframes bannerPulse { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        
+        /* Empty state */
+        .empty-state {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 80px 20px; background: #141414; border: 1px dashed #333;
+            border-radius: 12px; text-align: center;
+        }
+        .empty-state.visible { display: flex; }
+        .empty-state .icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.6; }
+        .empty-state h2 { font-size: 1.2rem; color: #ccc; margin-bottom: 8px; }
+        .empty-state p { color: #666; font-size: 0.9rem; margin-bottom: 24px; max-width: 520px; line-height: 1.6; }
+        
+        /* Add Camera modal */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal {
+            background: #161616; border: 1px solid #333; border-radius: 14px;
+            padding: 28px; width: 480px; max-width: 92vw;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6); animation: slideDown 0.25s ease;
+        }
+        .modal h2 { font-size: 1.1rem; margin-bottom: 6px; }
+        .modal .subtitle { color: #666; font-size: 0.8rem; margin-bottom: 12px; }
+        .modal label { display: block; font-size: 0.8rem; color: #888; margin: 14px 0 6px; font-weight: 600; }
+        .modal input {
+            width: 100%; padding: 10px 12px; background: #0d0d0d; border: 1px solid #333;
+            border-radius: 8px; color: #e0e0e0; font-family: 'Inter', sans-serif; font-size: 0.85rem;
+        }
+        .modal input:focus { outline: none; border-color: #3b82f6; }
+        .modal .source-hints { margin-top: 10px; font-size: 0.75rem; color: #666; line-height: 1.9; }
+        .modal .source-hints code { background: #222; padding: 1px 6px; border-radius: 4px; color: #93c5fd; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
         
         /* Alert Feed */
         .alert-feed { 
@@ -103,7 +146,7 @@
         /* Toast notification */
         .toast { 
             position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; 
-            border-radius: 10px; font-size: 0.85rem; font-weight: 500; z-index: 100; 
+            border-radius: 10px; font-size: 0.85rem; font-weight: 500; z-index: 300; 
             animation: toastIn 0.3s ease; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
         }
         .toast.success { background: #166534; color: #bbf7d0; border: 1px solid #22c55e; }
@@ -118,10 +161,11 @@
             <p>Tier-1 CPU Motion Gate &bull; Tier-2 GPU AI Scanner &bull; ROI Boundary Enforcement</p>
         </div>
         <div class="header-actions">
-            <button class="btn btn-toggle on" id="sound-toggle">🔊 Sound On</button>
-            <button class="btn btn-toggle on" id="motion-toggle">👁 Motion View</button>
-            <button class="btn btn-draw" id="draw-btn">✏️ Draw ROI</button>
-            <button class="btn btn-shutdown" id="shutdown-btn">⏻ Power Off</button>
+            <button class="btn btn-add" id="add-cam-btn">\u2795 Add Camera</button>
+            <button class="btn btn-toggle on" id="sound-toggle">\ud83d\udd0a Sound On</button>
+            <button class="btn btn-toggle on" id="motion-toggle">\ud83d\udc41 Motion View</button>
+            <button class="btn btn-draw" id="draw-btn">\u270f\ufe0f Draw ROI</button>
+            <button class="btn btn-shutdown" id="shutdown-btn">\u23fb Power Off</button>
         </div>
     </div>
     
@@ -136,59 +180,13 @@
         </div>
     </div>
 
-    <div class="grid" id="video-grid">
-        <div class="video-card" id="cam1-card" data-cam="cam1">
-            <div class="banner" id="cam1-banner">⚠️ INTRUSION DETECTED ⚠️</div>
-            <div class="video-wrapper">
-                <img src="/video/cam1" alt="cam1">
-            </div>
-            <div class="card-footer">
-                <h3>Intersection Crossing (cam1)</h3>
-                <div class="roi-actions">
-                    <span class="roi-badge" id="cam1-roi-badge">ROI Active</span>
-                    <button class="roi-delete-btn" id="cam1-roi-delete" data-cam="cam1">✕ Clear ROI</button>
-                </div>
-            </div>
-        </div>
-        <div class="video-card" id="cam2-card" data-cam="cam2">
-            <div class="banner" id="cam2-banner">⚠️ INTRUSION DETECTED ⚠️</div>
-            <div class="video-wrapper">
-                <img src="/video/cam2" alt="cam2">
-            </div>
-            <div class="card-footer">
-                <h3>Subway Staircase (cam2)</h3>
-                <div class="roi-actions">
-                    <span class="roi-badge" id="cam2-roi-badge">ROI Active</span>
-                    <button class="roi-delete-btn" id="cam2-roi-delete" data-cam="cam2">✕ Clear ROI</button>
-                </div>
-            </div>
-        </div>
-        <div class="video-card" id="cam3-card" data-cam="cam3">
-            <div class="banner" id="cam3-banner">⚠️ INTRUSION DETECTED ⚠️</div>
-            <div class="video-wrapper">
-                <img src="/video/cam3" alt="cam3">
-            </div>
-            <div class="card-footer">
-                <h3>Worker Zone (cam3)</h3>
-                <div class="roi-actions">
-                    <span class="roi-badge" id="cam3-roi-badge">ROI Active</span>
-                    <button class="roi-delete-btn" id="cam3-roi-delete" data-cam="cam3">✕ Clear ROI</button>
-                </div>
-            </div>
-        </div>
-        <div class="video-card" id="cam4-card" data-cam="cam4">
-            <div class="banner" id="cam4-banner">⚠️ INTRUSION DETECTED ⚠️</div>
-            <div class="video-wrapper">
-                <img src="/video/cam4" alt="cam4">
-            </div>
-            <div class="card-footer">
-                <h3>Hallway Camera (cam4)</h3>
-                <div class="roi-actions">
-                    <span class="roi-badge" id="cam4-roi-badge">ROI Active</span>
-                    <button class="roi-delete-btn" id="cam4-roi-delete" data-cam="cam4">✕ Clear ROI</button>
-                </div>
-            </div>
-        </div>
+    <div class="grid" id="video-grid"></div>
+
+    <div class="empty-state" id="empty-state">
+        <div class="icon">\ud83d\udcf9</div>
+        <h2>No cameras configured</h2>
+        <p>Add a video source to start monitoring. Supported sources: RTSP streams, MJPEG/HTTP streams, HLS playlists, local video files, or a webcam device index.</p>
+        <button class="btn btn-add" id="empty-add-btn">\u2795 Add Your First Camera</button>
     </div>
     
     <div class="alert-feed">
@@ -196,39 +194,46 @@
         <div id="alerts"></div>
     </div>
 
+    <!-- Add Camera Modal -->
+    <div class="modal-overlay" id="add-modal">
+        <div class="modal">
+            <h2>\u2795 Add Camera Source</h2>
+            <div class="subtitle">The camera starts immediately and is saved to config.yaml</div>
+            <label for="cam-name-input">Camera Name</label>
+            <input id="cam-name-input" placeholder="e.g. Front Gate" autocomplete="off">
+            <label for="cam-source-input">Video Source *</label>
+            <input id="cam-source-input" placeholder="rtsp://... , http://.../video.mjpg , recording.mp4 , or 0" autocomplete="off">
+            <div class="source-hints">
+                <div>RTSP stream: <code>rtsp://user:pass@192.168.1.50:554/stream1</code></div>
+                <div>MJPEG over HTTP: <code>http://camera-host/mjpg/video.mjpg</code></div>
+                <div>HLS stream: <code>https://host/live/playlist.m3u8</code></div>
+                <div>Local file: <code>recording.mp4</code> &nbsp;&bull;&nbsp; Webcam: <code>0</code></div>
+            </div>
+            <label for="cam-priority-input">Priority (1\u201310, higher gets GPU first)</label>
+            <input id="cam-priority-input" type="number" value="5" min="1" max="10">
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+                <button class="btn btn-add" id="modal-save">Add Camera</button>
+            </div>
+        </div>
+    </div>
+
     <script>
     // ==========================================
-    // ROI Drawing Engine — Production Quality
+    // Global state
     // ==========================================
-    
-    // Per-camera state: { camId: { points: [...], canvas: HTMLCanvasElement, closed: bool } }
-    const cameraROIs = {};
+    const cameraROIs = {};   // camId -> { points, canvas, closed }
     let isDrawMode = false;
     let activeCamId = null;
-    let drawingPoints = [];  // Points currently being drawn (before closing)
+    let drawingPoints = [];
     let soundEnabled = true;
     let motionViewEnabled = true;
     
-    // Sound toggle
-    document.getElementById('sound-toggle').addEventListener('click', () => {
-        soundEnabled = !soundEnabled;
-        const btn = document.getElementById('sound-toggle');
-        btn.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
-        btn.classList.toggle('on', soundEnabled);
-        showToast(soundEnabled ? 'Sound enabled' : 'Sound muted', 'info');
-    });
-    
-    // Motion view toggle
-    document.getElementById('motion-toggle').addEventListener('click', async () => {
-        motionViewEnabled = !motionViewEnabled;
-        const btn = document.getElementById('motion-toggle');
-        btn.textContent = motionViewEnabled ? '👁 Motion View' : '👁‍🗨 Color Only';
-        btn.classList.toggle('on', motionViewEnabled);
-        try {
-            await fetch(`/api/toggle-motion?show=${motionViewEnabled}`, { method: 'POST' });
-            showToast(motionViewEnabled ? 'Motion view enabled' : 'Showing color feed only', 'info');
-        } catch(e) {}
-    });
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
     
     function showToast(msg, type='success') {
         const t = document.createElement('div');
@@ -238,11 +243,189 @@
         setTimeout(() => t.remove(), 3000);
     }
     
-    // Initialize canvases for each video card
-    document.querySelectorAll('.video-card').forEach(card => {
+    // ==========================================
+    // Camera Card Management (dynamic)
+    // ==========================================
+    function refreshEmptyState() {
+        const hasCams = document.querySelectorAll('.video-card').length > 0;
+        document.getElementById('empty-state').classList.toggle('visible', !hasCams);
+        document.getElementById('video-grid').style.display = hasCams ? 'grid' : 'none';
+    }
+    
+    function createCameraCard(camId, info) {
+        const grid = document.getElementById('video-grid');
+        const card = document.createElement('div');
+        card.className = 'video-card';
+        card.id = `${camId}-card`;
+        card.dataset.cam = camId;
+        card.innerHTML = `
+            <div class="banner" id="${camId}-banner">\u26a0\ufe0f INTRUSION DETECTED \u26a0\ufe0f</div>
+            <div class="video-wrapper">
+                <img src="/video/${camId}" alt="${camId}">
+            </div>
+            <div class="card-footer">
+                <h3>${escapeHtml(info.name || camId)} (${camId})</h3>
+                <div class="roi-actions">
+                    <span class="roi-badge" id="${camId}-roi-badge">ROI Active</span>
+                    <button class="roi-delete-btn" id="${camId}-roi-delete" data-cam="${camId}">\u2715 Clear ROI</button>
+                    <button class="cam-delete-btn" data-cam="${camId}">\ud83d\uddd1 Remove</button>
+                </div>
+            </div>`;
+        grid.appendChild(card);
+        
+        setupCardCanvas(card);
+        
+        // Existing ROI from config? Show badge + clear button (backend renders the polygon on frames)
+        if (info.roi && info.roi.length > 2) {
+            document.getElementById(`${camId}-roi-badge`).classList.add('visible');
+            document.getElementById(`${camId}-roi-delete`).classList.add('visible');
+        }
+        
+        // Clear ROI
+        card.querySelector('.roi-delete-btn').addEventListener('click', async () => {
+            cameraROIs[camId].points = null;
+            cameraROIs[camId].closed = false;
+            const canvas = cameraROIs[camId].canvas;
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            canvas.style.display = 'none';
+            document.getElementById(`${camId}-roi-badge`).classList.remove('visible');
+            document.getElementById(`${camId}-roi-delete`).classList.remove('visible');
+            await pushROI(camId, null);
+            showToast(`ROI cleared for ${camId}`);
+        });
+        
+        // Remove camera
+        card.querySelector('.cam-delete-btn').addEventListener('click', () => deleteCamera(camId));
+        
+        refreshEmptyState();
+    }
+    
+    async function deleteCamera(camId) {
+        if (!confirm(`Remove camera "${camId}"? Its stream will stop and it will be deleted from config.yaml.`)) return;
+        try {
+            const res = await fetch(`/api/streams/${camId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.status === 'ok') {
+                const card = document.getElementById(`${camId}-card`);
+                if (card) {
+                    // Kill the MJPEG connection before removing
+                    const img = card.querySelector('img');
+                    if (img) img.src = '';
+                    card.remove();
+                }
+                delete cameraROIs[camId];
+                if (activeCamId === camId) { activeCamId = null; drawingPoints = []; }
+                showToast(`Camera ${camId} removed`);
+            } else {
+                showToast(data.error || 'Failed to remove camera', 'info');
+            }
+        } catch (e) {
+            showToast('Failed to remove camera', 'info');
+        }
+        refreshEmptyState();
+    }
+    
+    async function loadStreams() {
+        let empty = true;
+        try {
+            const res = await fetch('/api/streams');
+            const streams = await res.json();
+            const ids = Object.keys(streams);
+            empty = ids.length === 0;
+            ids.forEach(camId => createCameraCard(camId, streams[camId]));
+        } catch (e) {
+            showToast('Failed to load camera list', 'info');
+        }
+        refreshEmptyState();
+        // No cameras configured: ask the user for source details right away
+        if (empty) openAddModal();
+    }
+    
+    // ==========================================
+    // Add Camera Modal
+    // ==========================================
+    function openAddModal() {
+        document.getElementById('add-modal').classList.add('visible');
+        document.getElementById('cam-name-input').focus();
+    }
+    function closeAddModal() {
+        document.getElementById('add-modal').classList.remove('visible');
+        document.getElementById('cam-name-input').value = '';
+        document.getElementById('cam-source-input').value = '';
+        document.getElementById('cam-priority-input').value = '5';
+    }
+    
+    async function submitAddCamera() {
+        const name = document.getElementById('cam-name-input').value.trim();
+        const source = document.getElementById('cam-source-input').value.trim();
+        let priority = parseInt(document.getElementById('cam-priority-input').value, 10);
+        if (isNaN(priority)) priority = 5;
+        priority = Math.max(1, Math.min(10, priority));
+        
+        if (!source) {
+            showToast('Video source is required', 'info');
+            document.getElementById('cam-source-input').focus();
+            return;
+        }
+        
+        try {
+            const res = await fetch('/api/streams', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name || null, source: source, priority: priority })
+            });
+            const data = await res.json();
+            if (data.status === 'ok') {
+                createCameraCard(data.stream_id, { name: name || data.stream_id, roi: null });
+                closeAddModal();
+                showToast(`Camera ${data.stream_id} added \u2014 starting stream...`);
+            } else {
+                showToast(data.error || 'Failed to add camera', 'info');
+            }
+        } catch (e) {
+            showToast('Failed to add camera', 'info');
+        }
+    }
+    
+    document.getElementById('add-cam-btn').addEventListener('click', openAddModal);
+    document.getElementById('empty-add-btn').addEventListener('click', openAddModal);
+    document.getElementById('modal-cancel').addEventListener('click', closeAddModal);
+    document.getElementById('modal-save').addEventListener('click', submitAddCamera);
+    document.getElementById('add-modal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('add-modal')) closeAddModal();
+    });
+    document.getElementById('cam-source-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitAddCamera();
+    });
+    
+    // ==========================================
+    // Header toggles
+    // ==========================================
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById('sound-toggle');
+        btn.textContent = soundEnabled ? '\ud83d\udd0a Sound On' : '\ud83d\udd07 Sound Off';
+        btn.classList.toggle('on', soundEnabled);
+        showToast(soundEnabled ? 'Sound enabled' : 'Sound muted', 'info');
+    });
+    
+    document.getElementById('motion-toggle').addEventListener('click', async () => {
+        motionViewEnabled = !motionViewEnabled;
+        const btn = document.getElementById('motion-toggle');
+        btn.textContent = motionViewEnabled ? '\ud83d\udc41 Motion View' : '\ud83d\udc41\u200d\ud83d\udde8 Color Only';
+        btn.classList.toggle('on', motionViewEnabled);
+        try {
+            await fetch(`/api/toggle-motion?show=${motionViewEnabled}`, { method: 'POST' });
+            showToast(motionViewEnabled ? 'Motion view enabled' : 'Showing color feed only', 'info');
+        } catch(e) {}
+    });
+    
+    // ==========================================
+    // ROI Drawing Engine
+    // ==========================================
+    function setupCardCanvas(card) {
         const camId = card.dataset.cam;
         const wrapper = card.querySelector('.video-wrapper');
-        const img = card.querySelector('img');
         
         const canvas = document.createElement('canvas');
         canvas.className = 'draw-canvas';
@@ -255,7 +438,6 @@
         canvas.addEventListener('click', (e) => {
             if (!isDrawMode) return;
             
-            // Scale click to canvas coordinates
             const rect = canvas.getBoundingClientRect();
             const scaleX = canvas.width / rect.width;
             const scaleY = canvas.height / rect.height;
@@ -288,7 +470,6 @@
             // Remove the extra point added by the second click of dblclick
             drawingPoints.pop();
             
-            // Save and close
             cameraROIs[camId].points = [...drawingPoints];
             cameraROIs[camId].closed = true;
             
@@ -311,20 +492,16 @@
                 ]);
             }
             
-            // Push to backend API
             pushROI(camId, roi);
             
-            // Reset drawing state but keep polygon visible
             drawingPoints = [];
             activeCamId = null;
             card.classList.remove('draw-target');
             document.getElementById('draw-status').textContent = 'Select a camera...';
             
-            // Show ROI badge and delete button
             document.getElementById(`${camId}-roi-badge`).classList.add('visible');
             document.getElementById(`${camId}-roi-delete`).classList.add('visible');
             
-            // Redraw final closed polygon
             redrawCanvas(camId);
         });
         
@@ -338,10 +515,11 @@
             const y = (e.clientY - rect.top) * scaleY;
             redrawCanvas(camId, { x, y });
         });
-    });
+    }
     
     function redrawCanvas(camId, mousePoint = null) {
         const state = cameraROIs[camId];
+        if (!state) return;
         const canvas = state.canvas;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -352,12 +530,10 @@
             ctx.fillRect(0, 0, canvas.width / 2, canvas.height);
         }
         
-        // Draw existing closed polygon (if any)
         if (state.closed && state.points && state.points.length > 2) {
             drawPolygon(ctx, state.points, true);
         }
         
-        // Draw in-progress polygon
         if (drawingPoints.length > 0 && activeCamId === camId) {
             drawPolygon(ctx, drawingPoints, false, mousePoint);
         }
@@ -376,25 +552,21 @@
         }
         ctx.closePath();
         
-        // Fill
         ctx.fillStyle = isClosed ? 'rgba(234, 179, 8, 0.2)' : 'rgba(234, 179, 8, 0.12)';
         ctx.fill();
         
-        // Stroke
         ctx.strokeStyle = isClosed ? '#eab308' : 'rgba(234, 179, 8, 0.7)';
         ctx.lineWidth = 2;
         ctx.setLineDash(isClosed ? [] : [6, 4]);
         ctx.stroke();
         ctx.setLineDash([]);
         
-        // Anchor dots
         points.forEach((p, i) => {
             ctx.beginPath();
             ctx.arc(p.x, p.y, isClosed ? 4 : 5, 0, Math.PI * 2);
             ctx.fillStyle = i === 0 ? '#22c55e' : '#ef4444';
             ctx.fill();
             if (!isClosed && i === 0 && points.length > 1) {
-                // Glow ring on first point to hint "double-click near here to close"
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
                 ctx.strokeStyle = 'rgba(34, 197, 94, 0.5)';
@@ -406,22 +578,24 @@
     
     // Toggle draw mode
     document.getElementById('draw-btn').addEventListener('click', () => {
+        if (!isDrawMode && document.querySelectorAll('.video-card').length === 0) {
+            showToast('Add a camera first', 'info');
+            return;
+        }
         isDrawMode = !isDrawMode;
         const btn = document.getElementById('draw-btn');
         const toolbar = document.getElementById('draw-toolbar');
         
         if (isDrawMode) {
-            btn.textContent = '✅ Exit Draw Mode';
+            btn.textContent = '\u2705 Exit Draw Mode';
             btn.classList.add('active');
             toolbar.classList.add('visible');
             
-            // Show all canvases and size them
             document.querySelectorAll('.draw-canvas').forEach(c => {
                 c.style.display = 'block';
                 const wrapper = c.parentElement;
                 c.width = wrapper.clientWidth;
                 c.height = wrapper.clientHeight;
-                // Redraw existing polygons
                 redrawCanvas(c.dataset.cam);
             });
         } else {
@@ -435,55 +609,38 @@
         activeCamId = null;
         
         const btn = document.getElementById('draw-btn');
-        btn.textContent = '✏️ Draw ROI';
+        btn.textContent = '\u270f\ufe0f Draw ROI';
         btn.classList.remove('active');
         document.getElementById('draw-toolbar').classList.remove('visible');
         document.querySelectorAll('.video-card').forEach(c => c.classList.remove('draw-target'));
         
-        // Hide canvases that have no closed polygon
         Object.keys(cameraROIs).forEach(camId => {
             const state = cameraROIs[camId];
             if (!state.closed) {
                 state.canvas.style.display = 'none';
             } else {
-                // Redraw without the left-pane dimming
                 redrawCanvas(camId);
             }
         });
     }
     
-    // Escape key cancels
+    // Escape key cancels drawing / closes modal
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isDrawMode) {
+        if (e.key !== 'Escape') return;
+        if (document.getElementById('add-modal').classList.contains('visible')) {
+            closeAddModal();
+            return;
+        }
+        if (isDrawMode) {
             drawingPoints = [];
             if (activeCamId) {
-                document.querySelector(`[data-cam="${activeCamId}"]`).classList.remove('draw-target');
+                const card = document.querySelector(`[data-cam="${activeCamId}"]`);
+                if (card) card.classList.remove('draw-target');
                 redrawCanvas(activeCamId);
             }
             activeCamId = null;
             document.getElementById('draw-status').textContent = 'Select a camera...';
         }
-    });
-    
-    // Delete ROI buttons
-    document.querySelectorAll('.roi-delete-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-            const camId = btn.dataset.cam;
-            cameraROIs[camId].points = null;
-            cameraROIs[camId].closed = false;
-            
-            const canvas = cameraROIs[camId].canvas;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            canvas.style.display = 'none';
-            
-            document.getElementById(`${camId}-roi-badge`).classList.remove('visible');
-            document.getElementById(`${camId}-roi-delete`).classList.remove('visible');
-            
-            // Push null to backend to clear ROI
-            await pushROI(camId, null);
-            showToast(`ROI cleared for ${camId}`);
-        });
     });
     
     // Push ROI to backend
@@ -496,7 +653,7 @@
             });
             const data = await res.json();
             if (data.status === 'ok') {
-                showToast(`ROI saved for ${camId} — enforced immediately!`);
+                showToast(`ROI saved for ${camId} \u2014 enforced immediately!`);
             }
         } catch (err) {
             showToast('Failed to save ROI', 'info');
@@ -506,31 +663,26 @@
     // Shutdown
     document.getElementById('shutdown-btn').addEventListener('click', async () => {
         if (confirm('Shut down the AI surveillance engine?')) {
-            // 1. Close WebSocket to prevent dangling server-side connections
             try { ws.close(); } catch(e) {}
 
-            // 2. Stop all MJPEG streams by clearing img.src (kills HTTP connections)
             document.querySelectorAll('img[src^="/video/"]').forEach(img => {
                 img.src = '';
             });
 
-            // 3. Brief pause to let connections close on the server side
             await new Promise(r => setTimeout(r, 200));
 
-            // 4. Show shutdown screen
             document.body.innerHTML = `
                 <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0a0a0a;">
                     <h1 style="color:#ef4444;font-size:2rem;">System Shutting Down</h1>
                     <p style="color:#666;margin-top:12px;">You can close this tab. Run <code>python app.py</code> to restart.</p>
                 </div>`;
 
-            // 5. Send shutdown request (server will delay SIGINT so this response completes)
             try { await fetch('/api/shutdown', { method: 'POST' }); } catch(e) {}
         }
     });
     
     // ==========================================
-    // WebSocket — Real-time Event Feed
+    // WebSocket - Real-time Event Feed
     // ==========================================
     const ws = new WebSocket(`ws://${location.host}/ws/events`);
     const alertsDiv = document.getElementById('alerts');
@@ -547,7 +699,6 @@
         gain.gain.exponentialRampToValueAtTime(0.01, t + 0.6);
         
         if (bucket === 'human') {
-            // Urgent rising siren — two-tone alternating
             const o1 = audioCtx.createOscillator();
             o1.type = 'sawtooth';
             o1.frequency.setValueAtTime(800, t);
@@ -558,7 +709,6 @@
             o1.start(t);
             o1.stop(t + 0.5);
         } else if (bucket === 'animal') {
-            // Double chirp — short high-pitched beeps
             for (let i = 0; i < 2; i++) {
                 const o = audioCtx.createOscillator();
                 o.type = 'sine';
@@ -572,7 +722,6 @@
                 o.stop(t + i * 0.18 + 0.12);
             }
         } else {
-            // Deep warning pulse — low rumble for objects/vehicles
             const o = audioCtx.createOscillator();
             o.type = 'triangle';
             o.frequency.setValueAtTime(220, t);
@@ -589,27 +738,29 @@
         
         const banner = document.getElementById(`${data.stream_id}-banner`);
         if (banner) {
-            // Color banner by type
             if (data.bucket === 'human') banner.style.background = 'rgba(220,38,38,0.9)';
             else if (data.bucket === 'animal') banner.style.background = 'rgba(234,179,8,0.9)';
             else banner.style.background = 'rgba(59,130,246,0.9)';
             
-            banner.textContent = `⚠️ ${data.bucket.toUpperCase()} INTRUSION: ${data.class} ⚠️`;
+            banner.textContent = `\u26a0\ufe0f ${data.bucket.toUpperCase()} INTRUSION: ${data.class} \u26a0\ufe0f`;
             banner.style.display = 'block';
             setTimeout(() => banner.style.display = 'none', 3000);
         }
         
         const div = document.createElement('div');
         let alertClass = 'human-alert';
-        let icon = '🚨';
-        if (data.bucket === 'animal') { alertClass = 'animal-alert'; icon = '🐾'; }
-        else if (data.bucket === 'object') { alertClass = 'object-alert'; icon = '📦'; }
+        let icon = '\ud83d\udea8';
+        if (data.bucket === 'animal') { alertClass = 'animal-alert'; icon = '\ud83d\udc3e'; }
+        else if (data.bucket === 'object') { alertClass = 'object-alert'; icon = '\ud83d\udce6'; }
         
         div.className = `alert-item ${alertClass}`;
         const timeStr = new Date(data.ts * 1000).toLocaleTimeString();
-        div.innerHTML = `${icon} <strong>[${timeStr}]</strong> ${data.stream_name}: <strong>${data.bucket}</strong> (${data.class}) crossed ${data.direction} [${(data.conf*100).toFixed(1)}%]`;
+        div.innerHTML = `${icon} <strong>[${timeStr}]</strong> ${escapeHtml(data.stream_name)}: <strong>${data.bucket}</strong> (${data.class}) crossed ${data.direction} [${(data.conf*100).toFixed(1)}%]`;
         alertsDiv.prepend(div);
     };
+    
+    // Boot: load configured cameras
+    loadStreams();
     </script>
 </body>
 </html>
