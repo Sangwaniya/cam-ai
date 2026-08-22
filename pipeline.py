@@ -64,7 +64,8 @@ class Pipeline(threading.Thread):
         self.motion = MotionDetector(threshold=sys_cfg.get('motion_threshold', 500))
 
         clip_cfg = config.get('clips', {})
-        self.clips_enabled = clip_cfg.get('enabled', True)
+        self.global_clips_enabled = clip_cfg.get('enabled', True)
+        self.clips_enabled = self.global_clips_enabled and self.stream_config.get('record_clips', True)
         self.recorder = ClipRecorder(
             stream_id, out_dir='clips',
             max_width=clip_cfg.get('max_width', 640),
@@ -319,6 +320,12 @@ class Pipeline(threading.Thread):
 
     def set_show_motion(self, show):
         self.show_motion = show
+
+    def set_clips_enabled(self, enabled):
+        self.clips_enabled = self.global_clips_enabled and enabled
+        # If toggled off while recording, finalize the current incident immediately
+        if not self.clips_enabled and self.incident is not None:
+            self._finalize_incident(time.time())
 
     def stop(self):
         self.running = False

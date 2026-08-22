@@ -1,5 +1,6 @@
 import asyncio
 import os
+import sys
 import json
 import signal
 import queue
@@ -13,6 +14,13 @@ from pydantic import BaseModel
 from typing import List, Optional
 import uvicorn
 from contextlib import asynccontextmanager
+
+# Set working directory to executable directory for PyInstaller
+if getattr(sys, 'frozen', False):
+    os.chdir(os.path.dirname(sys.executable))
+else:
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
 
 from batch_scheduler import BatchScheduler
 from pipeline import Pipeline
@@ -42,7 +50,7 @@ event_store = EventStore(path="logs/events.jsonl")
 scheduler = BatchScheduler(
     max_slots=sys_cfg.get('max_batch_size', 4),
     min_slots=sys_cfg.get('min_slots', 1),
-    gpu_high=sys_cfg.get('gpu_high', 85),
+    gpu_high=sys_cfg.get('gpu_high', 90),
     gpu_low=sys_cfg.get('gpu_low', 60),
     cpu_high=sys_cfg.get('cpu_high', 90),
     cpu_low=sys_cfg.get('cpu_low', 70),
@@ -91,6 +99,7 @@ def start_pipelines():
         p = Pipeline(stream_id, config, scheduler, event_queue)
         p.start()
         pipelines[stream_id] = p
+    scheduler.set_camera_count(len(pipelines))
 
 
 @asynccontextmanager
@@ -114,7 +123,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 # Mount static files
-app.mount("/static", StaticFiles(directory="static"), name="static")
+if getattr(sys, 'frozen', False):
+    static_dir = os.path.join(sys._MEIPASS, 'static')
+else:
+    static_dir = "static"
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 # Serve saved intrusion snapshots (evidence)
 os.makedirs("snapshots", exist_ok=True)
@@ -150,7 +163,8 @@ async def broadcast_events():
 
 @app.get("/")
 def read_root():
-    with open("static/index.html", "r") as f:
+    index_path = os.path.join(static_dir, "index.html")
+    with open(index_path, "r", encoding="utf-8") as f:
         return HTMLResponse(f.read())
 
 
@@ -191,6 +205,12 @@ def api_stats():
     })
 
 
+@app.get("/api/config")
+def api_config():
+    """Return the current running configuration (read-only view)."""
+    return JSONResponse(config)
+
+
 @app.websocket("/ws/events")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
@@ -218,6 +238,27 @@ async def update_roi(data: ROIUpdate):
     return {"status": "ok", "stream_id": data.stream_id}
 
 
+class ClipUpdate(BaseModel):
+    stream_id: str
+    enabled: bool
+
+@app.post("/api/clips")
+async def update_clips(data: ClipUpdate):
+    """Live-update clip recording for a running stream; persist to config.yaml."""
+    pipeline = pipelines.get(data.stream_id)
+    if not pipeline:
+        return {"error": f"Stream {data.stream_id} not found"}
+    
+    # Update pipeline live
+    pipeline.set_clips_enabled(data.enabled)
+    
+    # Persist to config
+    config['streams'][data.stream_id]['record_clips'] = data.enabled
+    save_config()
+    
+    return {"status": "ok", "stream_id": data.stream_id, "enabled": data.enabled}
+
+
 class StreamCreate(BaseModel):
     stream_id: Optional[str] = None
     name: Optional[str] = None
@@ -234,6 +275,7 @@ async def list_streams():
             "source": str(s.get("source", "")),
             "priority": s.get("priority", 5),
             "roi": s.get("roi"),
+            "record_clips": s.get("record_clips", True),
             "running": sid in pipelines and pipelines[sid].running,
         }
         for sid, s in config['streams'].items()
@@ -260,12 +302,14 @@ async def add_stream(data: StreamCreate):
         "priority": data.priority,
         "roi": None,
         "tripwire": None,
+        "record_clips": True,
     }
     save_config()
 
     p = Pipeline(stream_id, config, scheduler, event_queue)
     p.start()
     pipelines[stream_id] = p
+    scheduler.set_camera_count(len(pipelines))
     return {"status": "ok", "stream_id": stream_id}
 
 
@@ -280,6 +324,7 @@ async def delete_stream(stream_id: str):
     del config['streams'][stream_id]
     save_config()
     save_roi_override(stream_id, None)
+    scheduler.set_camera_count(len(pipelines))
     return {"status": "ok", "stream_id": stream_id}
 
 
@@ -300,5 +345,10 @@ async def shutdown_system():
 
 
 if __name__ == "__main__":
-    logging.getLogger("uvicorn.error").setLevel(logging.CRITICAL)
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False, log_level="warning")
+    import multiprocessing
+    multiprocessing.freeze_support()
+    print("\n" + "="*50)
+    print("🚀 Cam AI Server is starting...")
+    print("🌐 Open your browser to: http://localhost:8000")
+    print("="*50 + "\n")
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")

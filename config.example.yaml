@@ -22,38 +22,7 @@
 #   - Local webcam      : "0" (device index as a string)
 # =============================================================================
 
-streams:
-  cam1:
-    name: Front Gate (RTSP)
-    source: rtsp://admin:password@192.168.1.50:554/stream1
-    priority: 10
-    roi: null
-    tripwire: null
-
-  cam2:
-    name: Parking Lot (MJPEG)
-    source: http://camera-host/mjpg/video.mjpg
-    priority: 8
-    roi: null
-    tripwire: null
-
-  cam3:
-    name: Recorded Footage (file)
-    source: test_video.mp4
-    priority: 5
-    roi: null
-    tripwire:
-    - - 380
-      - -1000
-    - - 380
-      - 2000
-
-  cam4:
-    name: Local Webcam
-    source: "0"
-    priority: 5
-    roi: null
-    tripwire: null
+streams: {}
 
 # -----------------------------------------------------------------------------
 # Detection classes and grouping buckets (defaults shown)

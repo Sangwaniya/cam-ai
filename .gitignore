@@ -146,6 +146,8 @@ static/snapshots/
 static/clips/
 snapshots/
 clips/
+logs/
+runtime/
 
 # Video files
 *.mp4

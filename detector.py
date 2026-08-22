@@ -44,7 +44,7 @@ class Detector:
                     bottom_center = (int(box[0] + (box[2] - box[0]) / 2), int(box[3]))
                     
                     detections.append({
-                        "track_id": track_id,
+                        "track_id": int(track_id),
                         "class_name": class_name,
                         "bucket": bucket,
                         "conf": float(conf),

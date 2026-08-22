@@ -65,7 +65,13 @@
             display: none;
         }
         .video-card .card-footer .roi-badge.visible { display: inline-block; }
-        .video-card .card-footer .roi-actions { display: flex; gap: 6px; align-items: center; }
+        .video-card .card-footer .card-actions { display: flex; gap: 6px; align-items: center; }
+        .clip-toggle-btn {
+            background: transparent; color: #aaa; border: 1px solid #333;
+            padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px;
+        }
+        .clip-toggle-btn.on { background: rgba(59,130,246,0.15); color: #60a5fa; border-color: #3b82f6; }
         .roi-delete-btn { 
             background: rgba(220,38,38,0.15); color: #ef4444; border: none; 
             padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; 
@@ -152,6 +158,76 @@
         .toast.success { background: #166534; color: #bbf7d0; border: 1px solid #22c55e; }
         .toast.info { background: #1e3a5f; color: #93c5fd; border: 1px solid #3b82f6; }
         @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* System Load Bar */
+        .system-load-bar {
+            display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap;
+            background: rgba(20,20,20,0.95); backdrop-filter: blur(20px);
+            padding: 14px 20px; margin-bottom: 20px; border-radius: 12px;
+            border: 1px solid #222;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .load-metric {
+            flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 6px;
+        }
+        .load-metric .label {
+            font-size: 0.7rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .load-metric .label .value { color: #ccc; font-size: 0.8rem; font-weight: 700; }
+        .load-bar-track {
+            height: 6px; background: #1a1a1a; border-radius: 3px; overflow: hidden;
+            border: 1px solid #2a2a2a;
+        }
+        .load-bar-fill {
+            height: 100%; border-radius: 3px; transition: width 0.6s ease, background 0.6s ease;
+            min-width: 0;
+        }
+        .load-bar-fill.green { background: linear-gradient(90deg, #22c55e, #16a34a); }
+        .load-bar-fill.yellow { background: linear-gradient(90deg, #eab308, #ca8a04); }
+        .load-bar-fill.red { background: linear-gradient(90deg, #ef4444, #dc2626); }
+        .load-divider {
+            width: 1px; background: #2a2a2a; align-self: stretch; margin: 0 4px;
+        }
+        .slot-indicator {
+            display: flex; gap: 5px; align-items: center; margin-top: 2px;
+        }
+        .slot-dot {
+            width: 10px; height: 10px; border-radius: 50%; border: 1px solid #333;
+            background: #1a1a1a; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+        .slot-dot.active { background: #22c55e; border-color: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.5); }
+        .slot-dot.waiting { background: #eab308; border-color: #eab308; box-shadow: 0 0 6px rgba(234,179,8,0.4); }
+        .slot-dot.disabled { background: #333; border-color: #444; opacity: 0.4; }
+        .contention-badge {
+            display: none; font-size: 0.7rem; font-weight: 700; color: #ef4444;
+            background: rgba(220,38,38,0.12); padding: 2px 8px; border-radius: 4px;
+            border: 1px solid rgba(220,38,38,0.3); animation: pulse 1.5s ease infinite;
+        }
+        .contention-badge.visible { display: inline-flex; align-items: center; gap: 4px; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .governing-badge {
+            font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .governing-badge.gpu { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+        .governing-badge.cpu { background: rgba(234,179,8,0.15); color: #eab308; border: 1px solid rgba(234,179,8,0.3); }
+
+        /* Config Info Modal */
+        .config-modal-body {
+            max-height: 60vh; overflow-y: auto; margin-top: 12px;
+        }
+        .config-modal-body pre {
+            background: #0d0d0d; color: #a5f3a3; padding: 16px; border-radius: 8px;
+            font-size: 0.78rem; line-height: 1.7; border: 1px solid #222;
+            white-space: pre-wrap; word-break: break-all;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        .btn-info {
+            background: rgba(99,102,241,0.15); color: #818cf8; border: 1px solid rgba(99,102,241,0.3);
+            box-shadow: none;
+        }
+        .btn-info:hover { background: rgba(99,102,241,0.25); border-color: #818cf8; }
     </style>
 </head>
 <body>
@@ -161,11 +237,12 @@
             <p>Tier-1 CPU Motion Gate &bull; Tier-2 GPU AI Scanner &bull; ROI Boundary Enforcement</p>
         </div>
         <div class="header-actions">
-            <button class="btn btn-add" id="add-cam-btn">\u2795 Add Camera</button>
-            <button class="btn btn-toggle on" id="sound-toggle">\ud83d\udd0a Sound On</button>
-            <button class="btn btn-toggle on" id="motion-toggle">\ud83d\udc41 Motion View</button>
-            <button class="btn btn-draw" id="draw-btn">\u270f\ufe0f Draw ROI</button>
-            <button class="btn btn-shutdown" id="shutdown-btn">\u23fb Power Off</button>
+            <button class="btn btn-info" id="config-btn">ℹ️ Config</button>
+            <button class="btn btn-add" id="add-cam-btn">➕ Add Camera</button>
+            <button class="btn btn-toggle on" id="sound-toggle">🔊 Sound On</button>
+            <button class="btn btn-toggle on" id="motion-toggle">👁 Motion View</button>
+            <button class="btn btn-draw" id="draw-btn">✏️ Draw ROI</button>
+            <button class="btn btn-shutdown" id="shutdown-btn">⏻ Power Off</button>
         </div>
     </div>
     
@@ -180,13 +257,41 @@
         </div>
     </div>
 
+    <!-- System Load Dashboard -->
+    <div class="system-load-bar" id="system-load-bar">
+        <div class="load-metric">
+            <div class="label">GPU Util <span class="value" id="gpu-util-val">—</span></div>
+            <div class="load-bar-track"><div class="load-bar-fill green" id="gpu-util-bar" style="width:0%"></div></div>
+        </div>
+        <div class="load-divider"></div>
+        <div class="load-metric">
+            <div class="label">GPU Mem <span class="value" id="gpu-mem-val">—</span></div>
+            <div class="load-bar-track"><div class="load-bar-fill green" id="gpu-mem-bar" style="width:0%"></div></div>
+        </div>
+        <div class="load-divider"></div>
+        <div class="load-metric">
+            <div class="label">CPU <span class="value" id="cpu-val">—</span></div>
+            <div class="load-bar-track"><div class="load-bar-fill green" id="cpu-bar" style="width:0%"></div></div>
+        </div>
+        <div class="load-divider"></div>
+        <div class="load-metric">
+            <div class="label">GPU Slots <span class="value" id="slots-val">—</span></div>
+            <div class="slot-indicator" id="slot-dots"></div>
+        </div>
+        <div class="load-divider"></div>
+        <div class="load-metric" style="flex:0.6; align-items:center; justify-content:center; gap:8px;">
+            <span class="governing-badge" id="governing-badge">—</span>
+            <span class="contention-badge" id="contention-badge">⚠ CONTENTION</span>
+        </div>
+    </div>
+
     <div class="grid" id="video-grid"></div>
 
     <div class="empty-state" id="empty-state">
-        <div class="icon">\ud83d\udcf9</div>
+        <div class="icon">📹</div>
         <h2>No cameras configured</h2>
         <p>Add a video source to start monitoring. Supported sources: RTSP streams, MJPEG/HTTP streams, HLS playlists, local video files, or a webcam device index.</p>
-        <button class="btn btn-add" id="empty-add-btn">\u2795 Add Your First Camera</button>
+        <button class="btn btn-add" id="empty-add-btn">➕ Add Your First Camera</button>
     </div>
     
     <div class="alert-feed">
@@ -194,10 +299,24 @@
         <div id="alerts"></div>
     </div>
 
+    <!-- Config Info Modal -->
+    <div class="modal-overlay" id="config-modal">
+        <div class="modal" style="width:600px;">
+            <h2>ℹ️ System Configuration</h2>
+            <div class="subtitle">Read-only view of the running config.yaml</div>
+            <div class="config-modal-body">
+                <pre id="config-content">Loading...</pre>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="config-modal-close">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Add Camera Modal -->
     <div class="modal-overlay" id="add-modal">
         <div class="modal">
-            <h2>\u2795 Add Camera Source</h2>
+            <h2>➕ Add Camera Source</h2>
             <div class="subtitle">The camera starts immediately and is saved to config.yaml</div>
             <label for="cam-name-input">Camera Name</label>
             <input id="cam-name-input" placeholder="e.g. Front Gate" autocomplete="off">
@@ -209,7 +328,7 @@
                 <div>HLS stream: <code>https://host/live/playlist.m3u8</code></div>
                 <div>Local file: <code>recording.mp4</code> &nbsp;&bull;&nbsp; Webcam: <code>0</code></div>
             </div>
-            <label for="cam-priority-input">Priority (1\u201310, higher gets GPU first)</label>
+            <label for="cam-priority-input">Priority (1–10, higher gets GPU first)</label>
             <input id="cam-priority-input" type="number" value="5" min="1" max="10">
             <div class="modal-actions">
                 <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
@@ -259,16 +378,19 @@
         card.id = `${camId}-card`;
         card.dataset.cam = camId;
         card.innerHTML = `
-            <div class="banner" id="${camId}-banner">\u26a0\ufe0f INTRUSION DETECTED \u26a0\ufe0f</div>
+            <div class="banner" id="${camId}-banner">⚠️ INTRUSION DETECTED ⚠️</div>
             <div class="video-wrapper">
                 <img src="/video/${camId}" alt="${camId}">
             </div>
             <div class="card-footer">
                 <h3>${escapeHtml(info.name || camId)} (${camId})</h3>
-                <div class="roi-actions">
+                <div class="card-actions">
+                    <button class="clip-toggle-btn ${info.record_clips !== false ? 'on' : ''}" id="${camId}-clip-toggle" data-cam="${camId}">
+                        ${info.record_clips !== false ? '🎬 Clips: ON' : '🎬 Clips: OFF'}
+                    </button>
                     <span class="roi-badge" id="${camId}-roi-badge">ROI Active</span>
-                    <button class="roi-delete-btn" id="${camId}-roi-delete" data-cam="${camId}">\u2715 Clear ROI</button>
-                    <button class="cam-delete-btn" data-cam="${camId}">\ud83d\uddd1 Remove</button>
+                    <button class="roi-delete-btn" id="${camId}-roi-delete" data-cam="${camId}">✕ Clear ROI</button>
+                    <button class="cam-delete-btn" data-cam="${camId}">🗑 Remove</button>
                 </div>
             </div>`;
         grid.appendChild(card);
@@ -280,6 +402,29 @@
             document.getElementById(`${camId}-roi-badge`).classList.add('visible');
             document.getElementById(`${camId}-roi-delete`).classList.add('visible');
         }
+        
+        // Toggle Clips
+        card.querySelector('.clip-toggle-btn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const isCurrentlyOn = btn.classList.contains('on');
+            const newState = !isCurrentlyOn;
+            
+            try {
+                const res = await fetch('/api/clips', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ stream_id: camId, enabled: newState })
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    btn.classList.toggle('on', newState);
+                    btn.textContent = newState ? '🎬 Clips: ON' : '🎬 Clips: OFF';
+                    showToast(`Clips ${newState ? 'enabled' : 'disabled'} for ${camId}`);
+                }
+            } catch (err) {
+                showToast('Failed to toggle clips', 'info');
+            }
+        });
         
         // Clear ROI
         card.querySelector('.roi-delete-btn').addEventListener('click', async () => {
@@ -378,7 +523,7 @@
             if (data.status === 'ok') {
                 createCameraCard(data.stream_id, { name: name || data.stream_id, roi: null });
                 closeAddModal();
-                showToast(`Camera ${data.stream_id} added \u2014 starting stream...`);
+                showToast(`Camera ${data.stream_id} added — starting stream...`);
             } else {
                 showToast(data.error || 'Failed to add camera', 'info');
             }
@@ -404,7 +549,7 @@
     document.getElementById('sound-toggle').addEventListener('click', () => {
         soundEnabled = !soundEnabled;
         const btn = document.getElementById('sound-toggle');
-        btn.textContent = soundEnabled ? '\ud83d\udd0a Sound On' : '\ud83d\udd07 Sound Off';
+        btn.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
         btn.classList.toggle('on', soundEnabled);
         showToast(soundEnabled ? 'Sound enabled' : 'Sound muted', 'info');
     });
@@ -412,7 +557,7 @@
     document.getElementById('motion-toggle').addEventListener('click', async () => {
         motionViewEnabled = !motionViewEnabled;
         const btn = document.getElementById('motion-toggle');
-        btn.textContent = motionViewEnabled ? '\ud83d\udc41 Motion View' : '\ud83d\udc41\u200d\ud83d\udde8 Color Only';
+        btn.textContent = motionViewEnabled ? '👁 Motion View' : '👁‍🗨 Color Only';
         btn.classList.toggle('on', motionViewEnabled);
         try {
             await fetch(`/api/toggle-motion?show=${motionViewEnabled}`, { method: 'POST' });
@@ -587,7 +732,7 @@
         const toolbar = document.getElementById('draw-toolbar');
         
         if (isDrawMode) {
-            btn.textContent = '\u2705 Exit Draw Mode';
+            btn.textContent = '✅ Exit Draw Mode';
             btn.classList.add('active');
             toolbar.classList.add('visible');
             
@@ -609,7 +754,7 @@
         activeCamId = null;
         
         const btn = document.getElementById('draw-btn');
-        btn.textContent = '\u270f\ufe0f Draw ROI';
+        btn.textContent = '✏️ Draw ROI';
         btn.classList.remove('active');
         document.getElementById('draw-toolbar').classList.remove('visible');
         document.querySelectorAll('.video-card').forEach(c => c.classList.remove('draw-target'));
@@ -627,6 +772,10 @@
     // Escape key cancels drawing / closes modal
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
+        if (document.getElementById('config-modal').classList.contains('visible')) {
+            document.getElementById('config-modal').classList.remove('visible');
+            return;
+        }
         if (document.getElementById('add-modal').classList.contains('visible')) {
             closeAddModal();
             return;
@@ -653,7 +802,7 @@
             });
             const data = await res.json();
             if (data.status === 'ok') {
-                showToast(`ROI saved for ${camId} \u2014 enforced immediately!`);
+                showToast(`ROI saved for ${camId} — enforced immediately!`);
             }
         } catch (err) {
             showToast('Failed to save ROI', 'info');
@@ -742,16 +891,16 @@
             else if (data.bucket === 'animal') banner.style.background = 'rgba(234,179,8,0.9)';
             else banner.style.background = 'rgba(59,130,246,0.9)';
             
-            banner.textContent = `\u26a0\ufe0f ${data.bucket.toUpperCase()} INTRUSION: ${data.class} \u26a0\ufe0f`;
+            banner.textContent = `⚠️ ${data.bucket.toUpperCase()} INTRUSION: ${data.class} ⚠️`;
             banner.style.display = 'block';
             setTimeout(() => banner.style.display = 'none', 3000);
         }
         
         const div = document.createElement('div');
         let alertClass = 'human-alert';
-        let icon = '\ud83d\udea8';
-        if (data.bucket === 'animal') { alertClass = 'animal-alert'; icon = '\ud83d\udc3e'; }
-        else if (data.bucket === 'object') { alertClass = 'object-alert'; icon = '\ud83d\udce6'; }
+        let icon = '🚨';
+        if (data.bucket === 'animal') { alertClass = 'animal-alert'; icon = '🐾'; }
+        else if (data.bucket === 'object') { alertClass = 'object-alert'; icon = '📦'; }
         
         div.className = `alert-item ${alertClass}`;
         const timeStr = new Date(data.ts * 1000).toLocaleTimeString();
@@ -761,6 +910,128 @@
     
     // Boot: load configured cameras
     loadStreams();
+    
+    // ==========================================
+    // System Load Dashboard (polls /api/stats)
+    // ==========================================
+    function loadBarColor(pct, low, high) {
+        if (pct === null || pct === undefined) return 'green';
+        if (pct > high) return 'red';
+        if (pct > low) return 'yellow';
+        return 'green';
+    }
+    
+    function updateLoadBar(barId, valId, pct, low, high, suffix='%') {
+        const bar = document.getElementById(barId);
+        const val = document.getElementById(valId);
+        if (pct === null || pct === undefined) {
+            bar.style.width = '0%';
+            bar.className = 'load-bar-fill green';
+            val.textContent = 'N/A';
+            return;
+        }
+        bar.style.width = Math.min(100, pct) + '%';
+        const color = loadBarColor(pct, low, high);
+        bar.className = `load-bar-fill ${color}`;
+        val.textContent = pct + suffix;
+    }
+    
+    function renderSlotDots(effective, maxSlots, activeDemand) {
+        const container = document.getElementById('slot-dots');
+        container.innerHTML = '';
+        for (let i = 0; i < maxSlots; i++) {
+            const dot = document.createElement('span');
+            dot.className = 'slot-dot';
+            if (i < effective) {
+                dot.className += (i < activeDemand) ? ' active' : '';
+            } else {
+                dot.className += (i < activeDemand) ? ' waiting' : ' disabled';
+            }
+            dot.title = i < effective 
+                ? (i < activeDemand ? 'Active (scanning)' : 'Available') 
+                : (i < activeDemand ? 'Waiting (queued)' : 'Disabled');
+            container.appendChild(dot);
+        }
+    }
+    
+    async function pollStats() {
+        try {
+            const res = await fetch('/api/stats');
+            const data = await res.json();
+            const load = data.load;
+            
+            updateLoadBar('gpu-util-bar', 'gpu-util-val', load.gpu_util, load.gpu_low || 60, load.gpu_high || 90);
+            updateLoadBar('gpu-mem-bar', 'gpu-mem-val', load.gpu_mem, 60, 85);
+            updateLoadBar('cpu-bar', 'cpu-val', load.cpu, 70, 90);
+            
+            // Slots
+            document.getElementById('slots-val').textContent = 
+                `${load.active_demand}/${load.effective_slots}/${load.max_slots}`;
+            renderSlotDots(load.effective_slots, load.max_slots, load.active_demand);
+            
+            // Governing badge
+            const govBadge = document.getElementById('governing-badge');
+            govBadge.textContent = load.governing.toUpperCase() + ' Mode';
+            govBadge.className = `governing-badge ${load.governing}`;
+            
+            // Contention warning
+            document.getElementById('contention-badge')
+                .classList.toggle('visible', load.contention);
+                
+        } catch(e) {
+            // Server might be down
+        }
+    }
+    
+    // Poll every 2 seconds
+    pollStats();
+    setInterval(pollStats, 2000);
+    
+    // ==========================================
+    // Config Info Modal
+    // ==========================================
+    document.getElementById('config-btn').addEventListener('click', async () => {
+        document.getElementById('config-modal').classList.add('visible');
+        try {
+            const res = await fetch('/api/config');
+            const cfg = await res.json();
+            document.getElementById('config-content').textContent = formatYaml(cfg);
+        } catch(e) {
+            document.getElementById('config-content').textContent = 'Failed to load config.';
+        }
+    });
+    document.getElementById('config-modal-close').addEventListener('click', () => {
+        document.getElementById('config-modal').classList.remove('visible');
+    });
+    document.getElementById('config-modal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('config-modal'))
+            document.getElementById('config-modal').classList.remove('visible');
+    });
+    
+    // Simple YAML-like formatter for nested objects
+    function formatYaml(obj, indent = 0) {
+        let out = '';
+        const pad = '  '.repeat(indent);
+        for (const [key, value] of Object.entries(obj)) {
+            if (value === null || value === undefined) {
+                out += `${pad}${key}: null\n`;
+            } else if (Array.isArray(value)) {
+                out += `${pad}${key}:\n`;
+                value.forEach(item => {
+                    if (typeof item === 'object' && item !== null) {
+                        out += `${pad}  -\n${formatYaml(item, indent + 2)}`;
+                    } else {
+                        out += `${pad}  - ${item}\n`;
+                    }
+                });
+            } else if (typeof value === 'object') {
+                out += `${pad}${key}:\n${formatYaml(value, indent + 1)}`;
+            } else {
+                out += `${pad}${key}: ${value}\n`;
+            }
+        }
+        return out;
+    }
     </script>
 </body>
 </html>
