@@ -72,6 +72,23 @@
             cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px;
         }
         .clip-toggle-btn.on { background: rgba(59,130,246,0.15); color: #60a5fa; border-color: #3b82f6; }
+        .lowpixel-toggle-btn {
+            background: transparent; color: #aaa; border: 1px solid #333;
+            padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px;
+        }
+        .lowpixel-toggle-btn.on { background: rgba(234,179,8,0.18); color: #fde047; border-color: #eab308; }
+        .model-toggle-select {
+            background: rgba(168,85,247,0.12); color: #c084fc; border: 1px solid rgba(168,85,247,0.4);
+            padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+            cursor: pointer; outline: none; transition: all 0.2s;
+        }
+        .model-toggle-select:hover {
+            background: rgba(168,85,247,0.25); border-color: #a855f7; color: #fff;
+        }
+        .model-toggle-select option {
+            background: #18181b; color: #eee;
+        }
         .roi-delete-btn { 
             background: rgba(220,38,38,0.15); color: #ef4444; border: none; 
             padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; 
@@ -134,20 +151,61 @@
         .modal .source-hints code { background: #222; padding: 1px 6px; border-radius: 4px; color: #93c5fd; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
         
-        /* Alert Feed */
+        /* Alert Feed & Evidence */
         .alert-feed { 
             margin-top: 20px; background: #141414; padding: 20px; 
-            border-radius: 12px; max-height: 280px; overflow-y: auto; 
+            border-radius: 12px; max-height: 440px; overflow-y: auto; 
             border: 1px solid #222;
         }
-        .alert-feed h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: #888; }
-        .alert-item { 
-            border-bottom: 1px solid #1e1e1e; padding: 10px 0; 
-            font-family: 'Inter', monospace; font-size: 0.85rem; color: #aaa;
+        .alert-feed-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
         }
-        .animal-alert { color: #fb923c; }
-        .human-alert { color: #f87171; }
-        .object-alert { color: #60a5fa; }
+        .alert-feed-header h2 { font-size: 1.05rem; font-weight: 600; margin: 0; color: #eee; }
+        .alert-item { 
+            border-bottom: 1px solid #222; padding: 10px 6px; 
+            display: flex; gap: 14px; align-items: center; justify-content: space-between;
+            font-family: 'Inter', sans-serif; font-size: 0.85rem; color: #ccc;
+            transition: background 0.15s;
+        }
+        .alert-item:hover { background: rgba(255,255,255,0.02); }
+        .alert-info-col { flex: 1; min-width: 0; }
+        .alert-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+        .alert-time { font-family: monospace; font-size: 0.78rem; color: #777; }
+        .alert-cam { font-weight: 600; color: #fff; }
+        .alert-badge { 
+            padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; 
+            display: inline-flex; align-items: center; gap: 4px; 
+        }
+        .badge-human { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+        .badge-animal { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+        .badge-object { background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4); }
+        .badge-incident { background: rgba(168,85,247,0.2); color: #c084fc; border: 1px solid rgba(168,85,247,0.4); }
+        .alert-desc { color: #888; font-size: 0.8rem; }
+        
+        /* Thumbnail and Clip buttons */
+        .alert-media-col { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .alert-thumb-wrap { position: relative; display: inline-block; cursor: pointer; }
+        .alert-thumb { 
+            width: 88px; height: 50px; object-fit: cover; border-radius: 6px; 
+            border: 1px solid #333; display: block; transition: transform 0.2s, border-color 0.2s;
+        }
+        .alert-thumb:hover { transform: scale(1.05); border-color: #3b82f6; }
+        .thumb-tag {
+            position: absolute; bottom: 2px; right: 2px; background: rgba(0,0,0,0.7);
+            color: #93c5fd; font-size: 0.65rem; padding: 1px 4px; border-radius: 3px; font-weight: 600;
+        }
+        .btn-view-clip {
+            background: rgba(168,85,247,0.18); border: 1px solid #a855f7; color: #d8b4fe;
+            padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
+            font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+            transition: background 0.15s;
+        }
+        .btn-view-clip:hover { background: rgba(168,85,247,0.35); color: #fff; }
+        .btn-view-ss {
+            background: rgba(59,130,246,0.15); border: 1px solid #3b82f6; color: #93c5fd;
+            padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer;
+        }
+        .btn-view-ss:hover { background: rgba(59,130,246,0.3); }
         
         /* Toast notification */
         .toast { 
@@ -290,13 +348,27 @@
     <div class="empty-state" id="empty-state">
         <div class="icon">📹</div>
         <h2>No cameras configured</h2>
-        <p>Add a video source to start monitoring. Supported sources: RTSP streams, MJPEG/HTTP streams, HLS playlists, local video files, or a webcam device index.</p>
+        <p>Add a video source to start monitoring. Supported sources: YouTube video links, RTSP streams, MJPEG/HTTP streams, HLS playlists, local video files, or webcam.</p>
         <button class="btn btn-add" id="empty-add-btn">➕ Add Your First Camera</button>
     </div>
     
     <div class="alert-feed">
-        <h2>Live Event Feed</h2>
+        <div class="alert-feed-header">
+            <h2>Live Event Feed &amp; Evidence (Snapshots &amp; Clips)</h2>
+            <button class="btn btn-secondary" id="clear-feed-btn" style="padding: 4px 10px; font-size: 0.75rem;">Clear Feed</button>
+        </div>
         <div id="alerts"></div>
+    </div>
+
+    <!-- Media Preview Lightbox Modal -->
+    <div class="modal-overlay" id="media-modal" style="z-index: 500;">
+        <div class="modal" style="max-width: 820px; width: 92%; background: #121212; border: 1px solid #333; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 id="media-modal-title" style="font-size: 1.05rem; color: #eee; margin: 0;">Evidence Preview</h3>
+                <button class="btn btn-secondary" id="media-modal-close" style="padding: 4px 12px; font-size: 0.8rem;">✕ Close</button>
+            </div>
+            <div id="media-modal-body" style="text-align: center; max-height: 72vh; overflow: auto; border-radius: 8px; background: #000; padding: 10px;"></div>
+        </div>
     </div>
 
     <!-- Config Info Modal -->
@@ -321,15 +393,30 @@
             <label for="cam-name-input">Camera Name</label>
             <input id="cam-name-input" placeholder="e.g. Front Gate" autocomplete="off">
             <label for="cam-source-input">Video Source *</label>
-            <input id="cam-source-input" placeholder="rtsp://... , http://.../video.mjpg , recording.mp4 , or 0" autocomplete="off">
+            <input id="cam-source-input" placeholder="YouTube URL, rtsp://... , recording.mp4 , or 0" autocomplete="off">
             <div class="source-hints">
+                <div>YouTube: <code>https://www.youtube.com/watch?v=...</code> (streams &amp; loops live)</div>
                 <div>RTSP stream: <code>rtsp://user:pass@192.168.1.50:554/stream1</code></div>
                 <div>MJPEG over HTTP: <code>http://camera-host/mjpg/video.mjpg</code></div>
                 <div>HLS stream: <code>https://host/live/playlist.m3u8</code></div>
                 <div>Local file: <code>recording.mp4</code> &nbsp;&bull;&nbsp; Webcam: <code>0</code></div>
             </div>
+            <label for="cam-model-select">Detection Model (Compare Speed vs Accuracy)</label>
+            <select id="cam-model-select" style="width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 8px; margin-bottom: 6px; font-family: inherit; font-size: 0.88rem;">
+                <option value="yolo11n.pt">⚡ YOLO11 Nano — Ultra Fast (Lowest VRAM, ~5ms)</option>
+                <option value="yolo11s.pt" selected>⚖️ YOLO11 Small — Balanced Default (Fast & Accurate, ~9ms)</option>
+                <option value="yolo11m.pt">🎯 YOLO11 Medium — High Accuracy (Distant / Small Objects, ~16ms)</option>
+                <option value="yolo11l.pt">🔬 YOLO11 Large — Maximum Accuracy (Best Detection, ~24ms)</option>
+            </select>
+            <div id="cam-model-desc" style="font-size: 0.74rem; color: #888; margin-bottom: 14px;">Select the model to run on this camera to compare detection quality and latency.</div>
             <label for="cam-priority-input">Priority (1–10, higher gets GPU first)</label>
             <input id="cam-priority-input" type="number" value="5" min="1" max="10">
+            <div style="margin-top: 14px; display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" id="cam-low-pixel-input" style="width: auto; margin: 0; cursor: pointer;">
+                <label for="cam-low-pixel-input" style="margin: 0; cursor: pointer; font-size: 0.8rem; color: #fde047;">
+                    ⚡ Low-Pixel Enhancement (CLAHE + Upscaling for old/low-res cameras)
+                </label>
+            </div>
             <div class="modal-actions">
                 <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
                 <button class="btn btn-add" id="modal-save">Add Camera</button>
@@ -377,6 +464,7 @@
         card.className = 'video-card';
         card.id = `${camId}-card`;
         card.dataset.cam = camId;
+        const currentModel = info.model || 'yolo11s.pt';
         card.innerHTML = `
             <div class="banner" id="${camId}-banner">⚠️ INTRUSION DETECTED ⚠️</div>
             <div class="video-wrapper">
@@ -385,6 +473,15 @@
             <div class="card-footer">
                 <h3>${escapeHtml(info.name || camId)} (${camId})</h3>
                 <div class="card-actions">
+                    <select class="model-toggle-select" id="${camId}-model-select" data-cam="${camId}" title="Detection Model: Click to switch live for side-by-side comparison">
+                        <option value="yolo11n.pt" ${currentModel === 'yolo11n.pt' ? 'selected' : ''}>⚡ Nano</option>
+                        <option value="yolo11s.pt" ${currentModel === 'yolo11s.pt' ? 'selected' : ''}>⚖️ Small</option>
+                        <option value="yolo11m.pt" ${currentModel === 'yolo11m.pt' ? 'selected' : ''}>🎯 Medium</option>
+                        <option value="yolo11l.pt" ${currentModel === 'yolo11l.pt' ? 'selected' : ''}>🔬 Large</option>
+                    </select>
+                    <button class="lowpixel-toggle-btn ${info.low_pixel_mode ? 'on' : ''}" id="${camId}-lowpixel-toggle" data-cam="${camId}">
+                        ${info.low_pixel_mode ? '⚡ HD Boost: ON' : '⚡ HD Boost: OFF'}
+                    </button>
                     <button class="clip-toggle-btn ${info.record_clips !== false ? 'on' : ''}" id="${camId}-clip-toggle" data-cam="${camId}">
                         ${info.record_clips !== false ? '🎬 Clips: ON' : '🎬 Clips: OFF'}
                     </button>
@@ -402,6 +499,29 @@
             document.getElementById(`${camId}-roi-badge`).classList.add('visible');
             document.getElementById(`${camId}-roi-delete`).classList.add('visible');
         }
+
+        // Toggle Low-Pixel Enhancement (HD Boost)
+        card.querySelector('.lowpixel-toggle-btn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const isCurrentlyOn = btn.classList.contains('on');
+            const newState = !isCurrentlyOn;
+            
+            try {
+                const res = await fetch('/api/enhancement', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ stream_id: camId, enabled: newState })
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    btn.classList.toggle('on', newState);
+                    btn.textContent = newState ? '⚡ HD Boost: ON' : '⚡ HD Boost: OFF';
+                    showToast(`HD Boost ${newState ? 'enabled' : 'disabled'} for ${camId}`);
+                }
+            } catch (err) {
+                showToast('Failed to toggle HD Boost', 'info');
+            }
+        });
         
         // Toggle Clips
         card.querySelector('.clip-toggle-btn').addEventListener('click', async (e) => {
@@ -438,6 +558,29 @@
             await pushROI(camId, null);
             showToast(`ROI cleared for ${camId}`);
         });
+
+        // Switch Detection Model live
+        const modelSelectEl = card.querySelector('.model-toggle-select');
+        if (modelSelectEl) {
+            modelSelectEl.addEventListener('change', async (e) => {
+                const newModel = e.target.value;
+                try {
+                    const res = await fetch('/api/model', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ stream_id: camId, model: newModel })
+                    });
+                    const data = await res.json();
+                    if (data.status === 'ok') {
+                        showToast(`Switched ${camId} model to ${newModel}`);
+                    } else {
+                        showToast(data.error || 'Failed to switch model', 'info');
+                    }
+                } catch (err) {
+                    showToast('Failed to switch model', 'info');
+                }
+            });
+        }
         
         // Remove camera
         card.querySelector('.cam-delete-btn').addEventListener('click', () => deleteCamera(camId));
@@ -498,6 +641,44 @@
         document.getElementById('cam-name-input').value = '';
         document.getElementById('cam-source-input').value = '';
         document.getElementById('cam-priority-input').value = '5';
+        const lp = document.getElementById('cam-low-pixel-input');
+        if (lp) lp.checked = false;
+        const m = document.getElementById('cam-model-select');
+        if (m) m.value = 'yolo11s.pt';
+    }
+
+    const modelDescriptions = {
+        'yolo11n.pt': '⚡ Nano: Ultra-fast (~5ms), lowest VRAM & CPU usage. Best for multiple cameras or low-end PCs.',
+        'yolo11s.pt': '⚖️ Small: Balanced (~9ms). High accuracy with solid FPS. Recommended default.',
+        'yolo11m.pt': '🎯 Medium: High accuracy (~16ms). Better detection of distant persons and small objects.',
+        'yolo11l.pt': '🔬 Large: Maximum accuracy (~24ms). Best perimeter detection coverage; requires capable GPU.'
+    };
+
+    async function loadModelsCatalog() {
+        try {
+            const res = await fetch('/api/models');
+            const data = await res.json();
+            if (data && data.models && data.models.length > 0) {
+                const select = document.getElementById('cam-model-select');
+                if (select) {
+                    select.innerHTML = '';
+                    data.models.forEach(m => {
+                        let icon = '🧠';
+                        if (m.id.includes('11n')) icon = '⚡';
+                        else if (m.id.includes('11s')) icon = '⚖️';
+                        else if (m.id.includes('11m')) icon = '🎯';
+                        else if (m.id.includes('11l')) icon = '🔬';
+                        const opt = document.createElement('option');
+                        opt.value = m.id;
+                        opt.textContent = `${icon} ${m.name} — ${m.tier} (${m.size_mb} MB)`;
+                        if (m.id === (data.default || 'yolo11s.pt')) opt.selected = true;
+                        select.appendChild(opt);
+                    });
+                }
+            }
+        } catch (e) {
+            console.warn('Could not load models list:', e);
+        }
     }
     
     async function submitAddCamera() {
@@ -506,6 +687,9 @@
         let priority = parseInt(document.getElementById('cam-priority-input').value, 10);
         if (isNaN(priority)) priority = 5;
         priority = Math.max(1, Math.min(10, priority));
+        const lowPixel = document.getElementById('cam-low-pixel-input') ? document.getElementById('cam-low-pixel-input').checked : false;
+        const modelSelect = document.getElementById('cam-model-select');
+        const chosenModel = modelSelect ? modelSelect.value : 'yolo11s.pt';
         
         if (!source) {
             showToast('Video source is required', 'info');
@@ -517,13 +701,24 @@
             const res = await fetch('/api/streams', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: name || null, source: source, priority: priority })
+                body: JSON.stringify({
+                    name: name || null,
+                    source: source,
+                    priority: priority,
+                    low_pixel_mode: lowPixel,
+                    model: chosenModel
+                })
             });
             const data = await res.json();
             if (data.status === 'ok') {
-                createCameraCard(data.stream_id, { name: name || data.stream_id, roi: null });
+                createCameraCard(data.stream_id, {
+                    name: name || data.stream_id,
+                    roi: null,
+                    low_pixel_mode: lowPixel,
+                    model: chosenModel
+                });
                 closeAddModal();
-                showToast(`Camera ${data.stream_id} added — starting stream...`);
+                showToast(`Camera ${data.stream_id} added [${chosenModel}] — starting stream...`);
             } else {
                 showToast(data.error || 'Failed to add camera', 'info');
             }
@@ -542,6 +737,13 @@
     document.getElementById('cam-source-input').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') submitAddCamera();
     });
+    const camModelSel = document.getElementById('cam-model-select');
+    if (camModelSel) {
+        camModelSel.addEventListener('change', (e) => {
+            const descEl = document.getElementById('cam-model-desc');
+            if (descEl) descEl.textContent = modelDescriptions[e.target.value] || 'Selected detection model for this stream.';
+        });
+    }
     
     // ==========================================
     // Header toggles
@@ -881,35 +1083,184 @@
         }
     }
 
-    ws.onmessage = function(event) {
-        const data = JSON.parse(event.data);
-        if (soundEnabled) playAlarm(data.bucket);
-        
-        const banner = document.getElementById(`${data.stream_id}-banner`);
-        if (banner) {
-            if (data.bucket === 'human') banner.style.background = 'rgba(220,38,38,0.9)';
-            else if (data.bucket === 'animal') banner.style.background = 'rgba(234,179,8,0.9)';
-            else banner.style.background = 'rgba(59,130,246,0.9)';
-            
-            banner.textContent = `⚠️ ${data.bucket.toUpperCase()} INTRUSION: ${data.class} ⚠️`;
-            banner.style.display = 'block';
-            setTimeout(() => banner.style.display = 'none', 3000);
-        }
-        
+    // Lightbox modal logic for viewing full Snapshots and playing recorded Clips
+    function openMediaModal(title, html) {
+        document.getElementById('media-modal-title').textContent = title;
+        document.getElementById('media-modal-body').innerHTML = html;
+        document.getElementById('media-modal').classList.add('visible');
+    }
+
+    function closeMediaModal() {
+        const body = document.getElementById('media-modal-body');
+        const vid = body.querySelector('video');
+        if (vid) vid.pause();
+        body.innerHTML = '';
+        document.getElementById('media-modal').classList.remove('visible');
+    }
+
+    document.getElementById('media-modal-close').addEventListener('click', closeMediaModal);
+    document.getElementById('media-modal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('media-modal')) closeMediaModal();
+    });
+
+    document.getElementById('clear-feed-btn').addEventListener('click', () => {
+        alertsDiv.innerHTML = '<div style="color: #666; font-size: 0.8rem; padding: 12px 0;">Feed cleared. Waiting for new events...</div>';
+    });
+
+    function renderEventItem(data, prepend = true) {
+        if (!data) return;
         const div = document.createElement('div');
-        let alertClass = 'human-alert';
-        let icon = '🚨';
-        if (data.bucket === 'animal') { alertClass = 'animal-alert'; icon = '🐾'; }
-        else if (data.bucket === 'object') { alertClass = 'object-alert'; icon = '📦'; }
-        
-        div.className = `alert-item ${alertClass}`;
-        const timeStr = new Date(data.ts * 1000).toLocaleTimeString();
-        div.innerHTML = `${icon} <strong>[${timeStr}]</strong> ${escapeHtml(data.stream_name)}: <strong>${data.bucket}</strong> (${data.class}) crossed ${data.direction} [${(data.conf*100).toFixed(1)}%]`;
-        alertsDiv.prepend(div);
+        div.className = 'alert-item';
+
+        if (data.type === 'incident') {
+            const timeStr = data.ts_end ? new Date(data.ts_end * 1000).toLocaleTimeString() : new Date().toLocaleTimeString();
+            const dur = data.duration ? `${data.duration}s` : '';
+            const objSummary = (data.objects || []).map(o => o.class).filter((v, i, a) => a.indexOf(v) === i).join(', ') || 'Activity';
+
+            div.innerHTML = `
+                <div class="alert-info-col">
+                    <div class="alert-meta">
+                        <span class="alert-time">[${timeStr}]</span>
+                        <span class="alert-cam">${escapeHtml(data.stream_name || data.stream_id || 'Camera')}</span>
+                        <span class="alert-badge badge-incident">🎬 Incident Clip (${dur})</span>
+                    </div>
+                    <div class="alert-desc">Recorded event: <strong>${escapeHtml(objSummary)}</strong></div>
+                </div>
+                <div class="alert-media-col">
+                    ${data.snapshot ? `
+                        <div class="alert-thumb-wrap" title="Click to enlarge snapshot">
+                            <img src="${data.snapshot}" class="alert-thumb" alt="Snapshot" />
+                            <span class="thumb-tag">SS</span>
+                        </div>
+                    ` : ''}
+                    ${data.clip ? `
+                        <button class="btn-view-clip" title="Watch full video clip">
+                            ▶ Play Clip
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+
+            if (data.snapshot) {
+                const imgWrap = div.querySelector('.alert-thumb-wrap');
+                if (imgWrap) {
+                    imgWrap.addEventListener('click', () => {
+                        openMediaModal(`Evidence Snapshot - ${data.stream_name || data.stream_id}`, 
+                            `<img src="${data.snapshot}" style="max-width:100%; max-height:68vh; border-radius:6px;" alt="Snapshot" />`
+                        );
+                    });
+                }
+            }
+            if (data.clip) {
+                const clipBtn = div.querySelector('.btn-view-clip');
+                if (clipBtn) {
+                    clipBtn.addEventListener('click', () => {
+                        openMediaModal(`Incident Video Clip - ${data.stream_name || data.stream_id} (${dur})`, 
+                            `<video src="${data.clip}" controls autoplay style="max-width:100%; max-height:68vh; border-radius:6px;"></video>
+                             <div style="margin-top:10px;"><a href="${data.clip}" download class="btn btn-info" style="font-size:0.8rem; padding:4px 10px; text-decoration:none;">⬇ Download Video (${dur})</a></div>`
+                        );
+                    });
+                }
+            }
+        } else {
+            // Standard alert event
+            const timeStr = data.ts ? new Date(data.ts * 1000).toLocaleTimeString() : new Date().toLocaleTimeString();
+            let badgeClass = 'badge-object';
+            let icon = '📦';
+            if (data.bucket === 'human') { badgeClass = 'badge-human'; icon = '🚨'; }
+            else if (data.bucket === 'animal') { badgeClass = 'badge-animal'; icon = '🐾'; }
+
+            const confPct = data.conf ? (data.conf * 100).toFixed(0) : '0';
+            const actionText = data.direction === 'roi_breach' ? 'Breached ROI Zone' :
+                               data.direction === 'zone_detected' ? 'Intrusion Detected' :
+                               `Crossed ${data.direction}`;
+
+            div.innerHTML = `
+                <div class="alert-info-col">
+                    <div class="alert-meta">
+                        <span class="alert-time">[${timeStr}]</span>
+                        <span class="alert-cam">${escapeHtml(data.stream_name || data.stream_id || 'Camera')}</span>
+                        <span class="alert-badge ${badgeClass}">${icon} ${data.bucket || 'object'}: ${data.class || 'target'} (${confPct}%)</span>
+                    </div>
+                    <div class="alert-desc">${actionText}</div>
+                </div>
+                <div class="alert-media-col">
+                    ${data.snapshot ? `
+                        <div class="alert-thumb-wrap" title="Click to enlarge snapshot">
+                            <img src="${data.snapshot}" class="alert-thumb" alt="Snapshot" />
+                            <span class="thumb-tag">SS</span>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            if (data.snapshot) {
+                const imgWrap = div.querySelector('.alert-thumb-wrap');
+                if (imgWrap) {
+                    imgWrap.addEventListener('click', () => {
+                        openMediaModal(`Snapshot Evidence - ${data.stream_name || data.stream_id} [${data.class || 'object'}]`, 
+                            `<img src="${data.snapshot}" style="max-width:100%; max-height:68vh; border-radius:6px;" alt="Snapshot" />`
+                        );
+                    });
+                }
+            }
+        }
+
+        if (prepend) {
+            alertsDiv.prepend(div);
+            while (alertsDiv.children.length > 100) {
+                alertsDiv.removeChild(alertsDiv.lastChild);
+            }
+        } else {
+            alertsDiv.appendChild(div);
+        }
+    }
+
+    ws.onmessage = function(event) {
+        let data;
+        try {
+            data = JSON.parse(event.data);
+        } catch (e) {
+            return;
+        }
+
+        if (data.type === 'alert') {
+            if (soundEnabled && data.bucket) playAlarm(data.bucket);
+            
+            const banner = document.getElementById(`${data.stream_id}-banner`);
+            if (banner) {
+                if (data.bucket === 'human') banner.style.background = 'rgba(220,38,38,0.9)';
+                else if (data.bucket === 'animal') banner.style.background = 'rgba(234,179,8,0.9)';
+                else banner.style.background = 'rgba(59,130,246,0.9)';
+                
+                banner.textContent = `⚠️ ${(data.bucket || 'INTRUSION').toUpperCase()} DETECTED: ${data.class || ''} ⚠️`;
+                banner.style.display = 'block';
+                setTimeout(() => banner.style.display = 'none', 3000);
+            }
+        }
+
+        renderEventItem(data, true);
     };
-    
-    // Boot: load configured cameras
+
+    // Load recent past events from backend on boot
+    async function loadEventsHistory() {
+        try {
+            const res = await fetch('/api/events?limit=30');
+            if (!res.ok) return;
+            const events = await res.json();
+            if (Array.isArray(events) && events.length > 0) {
+                alertsDiv.innerHTML = '';
+                events.forEach(ev => renderEventItem(ev, false));
+            }
+        } catch (e) {
+            console.error('Failed to load past events:', e);
+        }
+    }
+
+    // Boot: load configured cameras, models catalog, and recent past events
+    loadModelsCatalog();
     loadStreams();
+    loadEventsHistory();
     
     // ==========================================
     // System Load Dashboard (polls /api/stats)

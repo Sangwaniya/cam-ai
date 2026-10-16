@@ -5,16 +5,19 @@
 # cameras - they are persisted to config.yaml automatically).
 #
 # Each stream supports:
-#   name      : Display name shown on the dashboard
-#   source    : Video source - see supported formats below
-#   priority  : 1-10, higher priority streams get GPU slots first
-#   roi       : Security zone polygon as normalized [x, y] pairs (0.0-1.0).
-#               Easiest to draw it on the dashboard - leave as null here.
-#   tripwire  : Optional line [[x1, y1], [x2, y2]] in pixel coordinates.
-#               Used as fallback intrusion trigger when no ROI is set.
-#               Set to null to disable.
+#   name           : Display name shown on the dashboard
+#   source         : Video source - see supported formats below
+#   priority       : 1-10, higher priority streams get GPU slots first
+#   model          : Detection model for this camera: yolo11n.pt, yolo11s.pt, yolo11m.pt, yolo11l.pt
+#   low_pixel_mode : true/false - Enables CLAHE contrast boost & Lanczos upscaling for low-pixel/old cameras
+#   roi            : Security zone polygon as normalized [x, y] pairs (0.0-1.0).
+#                    Easiest to draw it on the dashboard - leave as null here.
+#   tripwire       : Optional line [[x1, y1], [x2, y2]] in pixel coordinates.
+#                    Used as fallback intrusion trigger when no ROI is set.
+#                    Set to null to disable.
 #
-# Supported source formats (anything OpenCV VideoCapture accepts):
+# Supported source formats:
+#   - YouTube video link: https://www.youtube.com/watch?v=... (streams & loops live)
 #   - Local video file  : test_video.mp4  or  /path/to/recording.mp4
 #   - RTSP stream       : rtsp://user:pass@192.168.1.50:554/stream1
 #   - MJPEG over HTTP   : http://camera-host/mjpg/video.mjpg
@@ -75,6 +78,10 @@ classes_of_interest:
 # -----------------------------------------------------------------------------
 system:
   log_level: INFO
-  max_batch_size: 4     # Max concurrent GPU inference slots
-  motion_fps: 5         # Tier-1 CPU motion check frequency
-  motion_threshold: 500 # Min changed pixels to count as motion
+  model: yolo11s.pt         # Default object detection model (yolo11n.pt, yolo11s.pt, yolo11m.pt, yolo11l.pt)
+  conf: 0.15                # Detection confidence threshold (0.15 recommended for zero-drop perimeter tracking & large models)
+  max_batch_size: 4         # Max concurrent GPU inference slots
+  motion_fps: 5             # Tier-1 CPU motion check frequency
+  motion_threshold: auto    # 'auto' scales threshold to frame area; or specify pixels (e.g. 100)
+  motion_linger: 2.0        # Seconds to continue AI scanning after motion stops (feeds ByteTrack smoothly)
+  motion_gate: true         # Set false to run continuous AI scanning bypassing motion gate

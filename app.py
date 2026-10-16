@@ -25,6 +25,7 @@ else:
 from batch_scheduler import BatchScheduler
 from pipeline import Pipeline
 from events_store import EventStore
+from models_manager import get_available_models, resolve_model_path, load_feature_flags
 
 # Load configuration
 with open("config.yaml", "r") as f:
@@ -145,7 +146,7 @@ async def broadcast_events():
         try:
             while True:
                 event = event_queue.get_nowait()
-                if event.get("type") == "incident":
+                if event.get("type") in ("incident", "alert"):
                     event_store.add(event)
                 disconnected = set()
                 for ws in connected_websockets:
@@ -259,11 +260,62 @@ async def update_clips(data: ClipUpdate):
     return {"status": "ok", "stream_id": data.stream_id, "enabled": data.enabled}
 
 
+class EnhancementUpdate(BaseModel):
+    stream_id: str
+    enabled: bool
+
+
+@app.post("/api/enhancement")
+async def update_enhancement(data: EnhancementUpdate):
+    """Live-update low-pixel quality enhancement (CLAHE + Upscaling) for a stream; persist to config.yaml."""
+    pipeline = pipelines.get(data.stream_id)
+    if not pipeline:
+        return {"error": f"Stream {data.stream_id} not found"}
+    pipeline.set_low_pixel_mode(data.enabled)
+    if data.stream_id in config.get('streams', {}):
+        config['streams'][data.stream_id]['low_pixel_mode'] = data.enabled
+        save_config()
+    return {"status": "ok", "stream_id": data.stream_id, "low_pixel_mode": data.enabled}
+
+
+class ModelUpdate(BaseModel):
+    stream_id: str
+    model: str
+
+
+@app.get("/api/models")
+def api_models():
+    """Return catalog of available detection models (YOLO11n/s/m/l) and current default."""
+    default_model = sys_cfg.get('model', 'yolo11s.pt')
+    return {
+        "default": default_model,
+        "models": get_available_models(default_model=default_model)
+    }
+
+
+@app.post("/api/model")
+async def update_model(data: ModelUpdate):
+    """Live-update detection model for a camera stream; persist to config.yaml."""
+    pipeline = pipelines.get(data.stream_id)
+    if not pipeline:
+        return {"error": f"Stream {data.stream_id} not found"}
+    try:
+        pipeline.set_model(data.model)
+        if data.stream_id in config.get('streams', {}):
+            config['streams'][data.stream_id]['model'] = data.model
+            save_config()
+        return {"status": "ok", "stream_id": data.stream_id, "model": data.model}
+    except Exception as e:
+        return {"error": str(e)}
+
+
 class StreamCreate(BaseModel):
     stream_id: Optional[str] = None
     name: Optional[str] = None
     source: str
     priority: int = 5
+    low_pixel_mode: bool = False
+    model: Optional[str] = None
 
 
 @app.get("/api/streams")
@@ -274,8 +326,10 @@ async def list_streams():
             "name": s.get("name", sid),
             "source": str(s.get("source", "")),
             "priority": s.get("priority", 5),
+            "model": s.get("model", sys_cfg.get("model", "yolo11s.pt")),
             "roi": s.get("roi"),
             "record_clips": s.get("record_clips", True),
+            "low_pixel_mode": s.get("low_pixel_mode", False),
             "running": sid in pipelines and pipelines[sid].running,
         }
         for sid, s in config['streams'].items()
@@ -296,10 +350,14 @@ async def add_stream(data: StreamCreate):
     if not data.source or not data.source.strip():
         return {"error": "Video source is required"}
 
+    chosen_model = data.model.strip() if data.model and data.model.strip() else sys_cfg.get('model', 'yolo11s.pt')
+
     config['streams'][stream_id] = {
         "name": data.name or stream_id,
         "source": data.source.strip(),
         "priority": data.priority,
+        "low_pixel_mode": data.low_pixel_mode,
+        "model": chosen_model,
         "roi": None,
         "tripwire": None,
         "record_clips": True,

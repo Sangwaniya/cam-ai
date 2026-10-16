@@ -7,3 +7,4 @@ websockets
 psutil
 nvidia-ml-py
 imageio[ffmpeg]
+yt-dlp

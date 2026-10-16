@@ -1,111 +1,46 @@
-# Project Status — What's Been Built
+# Project Status — Implementation Matrix
 
-Last updated: 2024-06-24
+Last updated: October 2026
 
 ---
 
 ## ✅ Implemented Features
 
 ### Core Detection Pipeline
-- [x] **2-tier CPU→GPU architecture** — CPU motion gate prevents unnecessary GPU usage
-- [x] **YOLOv11 Nano inference** — real-time object detection with `yolo11n.pt`
-- [x] **ByteTrack multi-object tracking** — persistent track IDs across frames
-- [x] **3-class detection buckets** — human (person), animal (9 species), object (8 types including vehicles)
-- [x] **ROI polygon masking** — motion detector ignores pixels outside the drawn boundary
-- [x] **ROI-filtered GPU detections** — YOLO detections outside the polygon are discarded via `cv2.pointPolygonTest`
-- [x] **ROI breach intrusion mode** — any NEW object inside ROI triggers alert (no tripwire crossing required)
-- [x] **Tripwire fallback mode** — virtual line-crossing detection when no ROI is set
-- [x] **Adaptive GPU batching** — semaphore limits concurrent GPU access to prevent OOM
+- [x] **2-Tier CPU→GPU architecture** — CPU motion gate prevents unnecessary GPU usage when scenes are static
+- [x] **Multi-Model Support** — Supports YOLO11 Nano, Small, Medium, and Large (`yolo11n.pt`, `yolo11s.pt`, `yolo11m.pt`, `yolo11l.pt`)
+- [x] **Zero-Drop Tracking Policy** — ByteTrack paired with internal spatial provisional track ID generator guarantees detections are never dropped
+- [x] **Calibrated Perimeter Confidence (`conf: 0.15`)** — Tuned for distant CCTV human detection where deep networks assign lower logits
+- [x] **Adaptive Surveillance Resolution (`imgsz`)** — Auto-resolves frame aspect ratio up to 1280px to avoid downscaling distant humans into sub-15px blobs
+- [x] **HD Boost / Low-Pixel Quality Enhancement** — CLAHE contrast balancing and Lanczos upscaling for grainy or older CCTV cameras
+- [x] **Adaptive Tier-1 CPU Motion Gate** — Dynamic area-scaled thresholding (`motion_threshold: auto`) and motion linger window (`motion_linger: 2.0s`)
+- [x] **Direct YouTube Stream & Loop** — Real-time infinite looping of YouTube URLs via `yt-dlp` without downloading to disk
+- [x] **3-Class Detection Buckets** — Human (person), Animal (9 species), Object/Vehicle (8 types)
+- [x] **Interactive ROI Polygon Masking** — Dual-mode spatial triggers (feet for humans/animals, centroid for vehicles)
+- [x] **Tripwire Fallback Mode** — Directional virtual line-crossing when no ROI polygon is set
+- [x] **Adaptive GPU Batching** — Semaphore limits concurrent GPU access and throttles under system CPU/GPU load
 
-### Web Dashboard
-- [x] **4-camera grid** — simultaneous MJPEG feeds in a 2×2 layout
-- [x] **Interactive ROI drawing** — click-to-draw polygon on live video, double-click to close
-- [x] **Per-camera ROI management** — independent polygons, delete individual zones
-- [x] **Live ROI push** — drawn boundaries enforced immediately via API (no restart)
-- [x] **Sound toggle** — mute/unmute alarm sounds from dashboard
-- [x] **Motion view toggle** — switch between split-screen (debug) and color-only view
-- [x] **Power Off button** — clean system shutdown from the browser
-- [x] **Distinct alarm sounds** — siren (human), chirp (animal), deep pulse (object) via Web Audio API
-- [x] **Color-coded alerts** — red/orange/blue banners and event feed entries per bucket type
-- [x] **Live Event Feed** — WebSocket-powered scrolling log with icons and confidence scores
+### Web Dashboard & Management
+- [x] **Dynamic Stream Grid** — Streams render dynamically via `/api/streams`; add/remove cameras live without restarts
+- [x] **In-Stream Model Hot-Swapping** — Live dropdown selector to switch YOLO11n/s/m/l directly on each camera card
+- [x] **Interactive ROI Drawing Tool** — Click-to-draw polygon canvas on live video, double-click to close, instant backend sync
+- [x] **Per-Camera Toggles** — Sound mute/unmute, Split-screen motion mask view, HD Boost toggle, Incident Clips toggle
+- [x] **Synthesized Web Audio Alarms** — Distinct alarm frequencies for humans (siren), animals (chirp), and objects (pulse)
+- [x] **Live WebSocket Event Feed** — Real-time alerts with confidence scores, class icons, and snapshot previews
+- [x] **System Resource Telemetry** — Live CPU %, RAM %, and GPU status indicators
+- [x] **Power Off / Shutdown Button** — Graceful server shutdown from browser
 
-### Logging & Persistence
-- [x] **File-based intrusion logging** — every event logged to `logs/intrusions.log`
-- [x] **Config persistence** — ROI changes auto-saved to `config.yaml`
-
----
-
-## ⚠️ Known Limitations / Not Yet Implemented
-
-### Dashboard
-- [ ] **Camera cards are hardcoded** — HTML has 4 static cards. Adding/removing cameras requires editing both `config.yaml` and `index.html`. A dynamic approach reading from a `/api/streams` endpoint would be better.
-- [ ] **Camera name mismatch** — some HTML labels don't match config names (e.g., cam3 shows "Worker Zone" in HTML but "Pedestrian Walkway" in config after a yaml dump rewrite)
-- [ ] **No snapshot images** — alert feed shows text-only events. The architecture doc specifies snapshot evidence per alert.
-- [ ] **Google Fonts dependency** — dashboard loads Inter font from Google Fonts (needs internet). Could be bundled for offline deployments.
-
-### Backend
-- [ ] **Priority scheduling not implemented** — `BatchScheduler.acquire_slot()` accepts a `priority` parameter but ignores it. Slots are first-come-first-served.
-- [ ] **No per-stream slot tracking** — scheduler doesn't know which stream holds which slot
-- [ ] **No snapshot file saving** — frames are passed in the event queue but never written to disk as evidence images
-- [ ] **No health monitoring** — no heartbeat/status endpoint to check if streams are alive
-- [ ] **No `/api/streams` endpoint** — the dashboard can't dynamically discover configured cameras
-- [ ] **Tripwire has no cooldown** — once a track crosses, it's permanently debounced (can never re-trigger)
-
-### Production Readiness
-- [ ] **No Go backend** — production plan calls for Go (currently Python-only)
-- [ ] **No React map view** — production plan calls for a React frontend with an offline map
-- [ ] **No VMS integration** — no connection to existing Video Management Systems
-- [ ] **No High Availability** — single server, no failover
-- [ ] **No model fine-tuning** — using stock YOLO weights (no custom training for local species)
-- [ ] **No RTSP re-streaming** — no ability to republish processed feeds
+### Storage & Standalone Packaging
+- [x] **Forensic Intrusion Logging** — Persistent logging to `logs/intrusions.log` and disk snapshots in `snapshots/`
+- [x] **Incident Video Clip Recording** — Pre- and post-roll video buffering via `clip_recorder.py`
+- [x] **Standalone Packaging Utility (`export.py` / `export.bat`)** — Build portable distributions with selectable models and feature flags
+- [x] **Windows Quick Launcher (`start.bat`)** — One-click venv activation, server start, and browser launch
+- [x] **Diagnostic & Benchmark Suite (`test_enhancement_benchmark.py`)** — Automated evaluation of HD Boost and zero-drop tracking
 
 ---
 
-## 🗂 Test Assets
+## 🔮 Future Roadmap / Enhancements
 
-| File | Size | Content |
-|------|------|---------|
-| `test_video.mp4` | 5.7 MB | Intel pedestrian crossing — people walking in a parking lot |
-| `test_video_2.mp4` | 5.2 MB | Intel people detection — staircase/subway scene |
-| `test_video_3.mp4` | 12.0 MB | Intel worker zone — wide open industrial warehouse floor |
-| `test_video_4.mp4` | 6.1 MB | Intel face demographics — hallway walking scene |
-| `yolo11n.pt` | 5.3 MB | YOLOv11 Nano pre-trained weights (COCO 80-class) |
-
----
-
-## 📁 File Inventory
-
-| File | Lines | Purpose |
-|------|-------|---------|
-| `app.py` | ~156 | FastAPI server, routes, WebSocket, APIs |
-| `pipeline.py` | ~222 | Per-stream worker thread, 2-tier detection, frame rendering |
-| `motion.py` | ~47 | CPU motion detector with ROI masking |
-| `detector.py` | ~54 | GPU YOLO detector + ByteTrack + bucket mapping |
-| `batch_scheduler.py` | ~32 | Semaphore-based GPU access control |
-| `tripwire.py` | ~37 | Virtual line-crossing detector |
-| `config.yaml` | ~100 | System, stream, class, and bucket configuration |
-| `static/index.html` | ~605 | Complete dashboard UI |
-| `requirements.txt` | ~7 | Python dependencies |
-
----
-
-## 🏗 Original Roadmap Progress
-
-From the original phased plan:
-
-| Phase | Task | Status |
-|-------|------|--------|
-| Phase 0 | Baseline install + verify | ✅ Done |
-| Phase 1 | Detection, tracking, tripwire, dashboard | ✅ Done |
-| Phase 1 | Two-camera demo | ✅ Done (4 cameras) |
-| Phase 1 | Animal classification | ✅ Done (9 species) |
-| Phase 1 | Dashboard polish | ✅ Done (modern dark UI, toggles, drawing) |
-| Phase 2 | Tier-1 motion detector | ✅ Done (`motion.py`) |
-| Phase 2 | Slot manager | ✅ Done (`batch_scheduler.py`) |
-| Phase 2 | N-of-M camera demo | ✅ Done (4 simultaneous) |
-| Phase 3 | Go backend | ❌ Not started |
-| Phase 3 | React map UI | ❌ Not started |
-| Phase 3 | RTSP integration | ❌ Not started |
-| Phase 3 | Health monitoring | ❌ Not started |
-| Phase 3 | Model fine-tuning | ❌ Not started |
-| Phase 3 | High availability | ❌ Not started |
+- [ ] Multi-node distributed worker cluster for 100+ camera enterprise deployments
+- [ ] RTSP re-streaming server for VMS/NVR downstream integration
+- [ ] Custom fine-tuned weights for specific nighttime thermal camera feeds

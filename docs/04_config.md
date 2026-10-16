@@ -89,7 +89,7 @@ streams:
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
 | `name` | string | Yes | Human-readable name shown in dashboard and logs |
-| `source` | string/int | Yes | Video source. Can be: `"0"` (local webcam), a file path (`"test_video.mp4"`), an RTSP URL, or an MJPEG HTTP URL |
+| `source` | string/int | Yes | Video source. Can be: YouTube URL (`"https://www.youtube.com/watch?v=..."`), local webcam (`"0"`), file path (`"test_video.mp4"`), RTSP URL, or MJPEG HTTP URL |
 | `priority` | int | Yes | Higher = higher priority for GPU scheduling. **Note**: Currently accepted but not used by the scheduler. |
 | `tripwire` | list | Yes | Two `[x, y]` points defining the virtual tripwire line. Used only when no ROI is set. |
 | `roi` | list | No | Polygon vertices as `[x%, y%]` pairs (0.0–1.0 relative to frame size). If set, the system operates in ROI breach mode instead of tripwire mode. Can be set/cleared live via the dashboard. |
@@ -97,6 +97,9 @@ streams:
 ### Source Formats
 
 ```yaml
+# YouTube video link (streams directly on loop without downloading)
+source: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
 # Local webcam
 source: "0"
 

@@ -148,6 +148,10 @@ snapshots/
 clips/
 logs/
 runtime/
+debug_*.jpg
+debug_*.png
+test_frame*.jpg
+
 
 # Video files
 *.mp4

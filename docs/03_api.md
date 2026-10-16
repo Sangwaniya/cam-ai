@@ -76,6 +76,122 @@ Live-update the ROI (Region of Interest) polygon for a running camera stream. Ta
 
 ---
 
+### `GET /api/streams`
+List all configured camera streams, active models, resolution modes, and running statuses.
+
+**Response**:
+```json
+[
+  {
+    "id": "cam1",
+    "name": "Front Gate",
+    "source": "https://www.youtube.com/watch?v=...",
+    "priority": 5,
+    "model": "yolo11s.pt",
+    "roi": null,
+    "record_clips": true,
+    "low_pixel_mode": false,
+    "running": true
+  }
+]
+```
+
+---
+
+### `POST /api/streams/add`
+Dynamically register and spin up a new video stream without server restart. Persists to `config.yaml`.
+
+**Request Body** (JSON):
+```json
+{
+  "stream_id": "cam_backyard",
+  "name": "Backyard Perimeter",
+  "source": "rtsp://192.168.1.120:554/live",
+  "priority": 5,
+  "model": "yolo11m.pt",
+  "low_pixel_mode": true
+}
+```
+
+---
+
+### `DELETE /api/streams/{stream_id}`
+Gracefully stops the worker pipeline thread, releases video capture, removes from `config.yaml`.
+
+---
+
+### `GET /api/models`
+Catalog of available YOLOv11 models, their specs, and current default.
+
+**Response**:
+```json
+{
+  "default": "yolo11s.pt",
+  "models": [
+    {
+      "id": "yolo11n.pt",
+      "name": "YOLO11 Nano",
+      "tier": "Ultra Fast (Lowest VRAM)",
+      "speed": "Fastest (~5ms)",
+      "accuracy": "Good (39.5 mAP)",
+      "is_active": true
+    },
+    ...
+  ]
+}
+```
+
+---
+
+### `POST /api/model`
+Hot-swap detection weights on a running camera stream in GPU memory without stream restart.
+
+**Request Body**:
+```json
+{
+  "stream_id": "cam1",
+  "model": "yolo11l.pt"
+}
+```
+
+---
+
+### `POST /api/enhancement`
+Toggle HD Boost (CLAHE contrast boost and Lanczos upscaling) on a stream.
+
+**Request Body**:
+```json
+{
+  "stream_id": "cam1",
+  "enabled": true
+}
+```
+
+---
+
+### `POST /api/clips`
+Toggle incident clip recording on a stream.
+
+**Request Body**:
+```json
+{
+  "stream_id": "cam1",
+  "enabled": true
+}
+```
+
+---
+
+### `GET /api/system/stats`
+Real-time system load metrics (CPU %, RAM %, GPU utilization, active scheduler slots).
+
+---
+
+### `GET /api/events/incidents`
+Retrieve historical recorded incident events and forensic snapshot paths.
+
+---
+
 ### `POST /api/toggle-motion`
 Toggle the split-screen motion view on or off for all cameras.
 
@@ -94,11 +210,10 @@ Cleanly shut down the entire system. Stops all pipeline threads, closes video ca
 
 **Response**: `{"status": "shutting down"}`
 
-**Notes**: The server sends a delayed SIGINT to itself so the HTTP response completes before the process exits.
-
 ---
 
 ## Static Files
 
 ### `GET /static/{path}`
-Serves files from the `static/` directory. Currently only contains `index.html`.
+Serves files from the `static/` directory (dashboard UI, snapshots, recorded incident clips).
+

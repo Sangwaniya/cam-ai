@@ -9,6 +9,7 @@ from detector import Detector
 from tripwire import Tripwire
 from motion import MotionDetector
 from clip_recorder import ClipRecorder
+from preprocessor import ImageEnhancer
 
 # Setup intrusion logger
 os.makedirs('logs', exist_ok=True)
@@ -25,10 +26,36 @@ os.makedirs(SNAPSHOT_DIR, exist_ok=True)
 BUCKET_COLORS = {"human": (0, 0, 255), "animal": (0, 165, 255), "object": (255, 100, 0)}
 
 
+def is_youtube_source(source) -> bool:
+    """Return True if source is a YouTube URL."""
+    if not isinstance(source, str):
+        return False
+    s = source.strip().lower()
+    return "youtube.com/" in s or "youtu.be/" in s
+
+
+def resolve_youtube_stream_url(youtube_url: str) -> str:
+    """Extract direct video stream URL using yt-dlp without downloading anything to disk."""
+    try:
+        import yt_dlp
+        ydl_opts = {
+            'format': 'bestvideo[height<=720][ext=mp4]/best[height<=720]/bestvideo[height<=1080][ext=mp4]/best',
+            'quiet': True,
+            'no_warnings': True,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(youtube_url, download=False)
+            return info.get('url') or youtube_url
+    except Exception as e:
+        print(f"⚠️ [youtube] Failed to resolve YouTube URL via yt-dlp: {e}")
+        return youtube_url
+
+
 class Pipeline(threading.Thread):
     """
     Per-stream worker thread: Tier-1 motion gate -> Tier-2 GPU scan ->
     tripwire/ROI events -> live alerts + recorded incident clips.
+    Supports low-pixel image quality enhancement and zero-drop object detection.
     """
     def __init__(self, stream_id, config, scheduler, event_queue):
         super().__init__()
@@ -41,6 +68,7 @@ class Pipeline(threading.Thread):
         self.source = self.stream_config['source']
         if str(self.source).isdigit():
             self.source = int(self.source)
+        self.is_youtube = is_youtube_source(self.source)
 
         self.tripwire_coords = self.stream_config.get('tripwire')
         self.priority = self.stream_config.get('priority', 0)
@@ -55,13 +83,27 @@ class Pipeline(threading.Thread):
             self.tripwire = None
         self.roi_percents = self.stream_config.get('roi', None)
 
+        # Quality enhancement and low-pixel mode
+        self.low_pixel_mode = bool(self.stream_config.get('low_pixel_mode', False))
+        self.enhancer = ImageEnhancer(target_width=640)
+        self.motion_linger = float(sys_cfg.get('motion_linger', 2.0))
+        self.motion_gate_enabled = bool(self.stream_config.get('motion_gate', sys_cfg.get('motion_gate', True)))
+        self.last_motion_ts = 0.0
+
+        self.detector_lock = threading.Lock()
+        self.model_path = self.stream_config.get('model', sys_cfg.get('model', 'yolo11s.pt'))
+        conf = float(self.stream_config.get('conf', sys_cfg.get('conf', 0.15)))
+        imgsz = self.stream_config.get('imgsz', sys_cfg.get('imgsz', 'auto'))
         self.detector = Detector(
             stream_id,
+            model_path=self.model_path,
             classes_of_interest=config.get('classes_of_interest', []),
             buckets=config.get('buckets', {}),
-            conf=sys_cfg.get('conf', 0.35),
+            conf=conf,
+            imgsz=imgsz,
         )
-        self.motion = MotionDetector(threshold=sys_cfg.get('motion_threshold', 500))
+        motion_thresh = self.stream_config.get('motion_threshold', sys_cfg.get('motion_threshold', 'auto'))
+        self.motion = MotionDetector(threshold=motion_thresh)
 
         clip_cfg = config.get('clips', {})
         self.global_clips_enabled = clip_cfg.get('enabled', True)
@@ -181,11 +223,49 @@ class Pipeline(threading.Thread):
             "objects": self.current_objects,
             "priority": self.priority,
             "recording": self.recorder.is_recording(),
+            "low_pixel_mode": self.low_pixel_mode,
+            "model": os.path.basename(self.model_path),
         }
+
+    def set_low_pixel_mode(self, enabled: bool):
+        self.low_pixel_mode = enabled
+
+    def set_model(self, model_path: str):
+        """Thread-safely switch the YOLO model on this live camera."""
+        sys_cfg = self.config.get('system', {})
+        conf = float(self.stream_config.get('conf', sys_cfg.get('conf', 0.15)))
+        imgsz = self.stream_config.get('imgsz', sys_cfg.get('imgsz', 'auto'))
+        new_detector = Detector(
+            self.stream_id,
+            model_path=model_path,
+            classes_of_interest=self.config.get('classes_of_interest', []),
+            buckets=self.config.get('buckets', {}),
+            conf=conf,
+            imgsz=imgsz,
+        )
+        with self.detector_lock:
+            old_detector = self.detector
+            self.detector = new_detector
+            self.model_path = model_path
+            self.stream_config['model'] = model_path
+        del old_detector
+        try:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
+        return True
+
+    def _open_capture(self):
+        target = self.source
+        if self.is_youtube:
+            target = resolve_youtube_stream_url(self.source)
+        return cv2.VideoCapture(target)
 
     # ---------- main loop ----------
     def run(self):
-        cap = cv2.VideoCapture(self.source)
+        cap = self._open_capture()
         if not cap.isOpened():
             print(f"❌ ERROR: Failed to open video source '{self.source}' for stream '{self.stream_id}'")
             self.running = False
@@ -196,14 +276,31 @@ class Pipeline(threading.Thread):
         sys_cfg = self.config.get('system', {})
         motion_fps = sys_cfg.get('motion_fps', 5)
         src_fps = cap.get(cv2.CAP_PROP_FPS) or 30
+        if src_fps <= 0 or np.isnan(src_fps):
+            src_fps = 30
         motion_skip = max(1, int(round(src_fps / motion_fps)))
         has_motion, motion_mask, motion_boxes = False, None, []
 
+        # Pace playback for local files or pre-recorded YouTube streams so they play at native speed
+        is_file_or_youtube = self.is_youtube or (isinstance(self.source, str) and not str(self.source).startswith(("rtsp://", "http://", "https://")))
+        frame_interval = 1.0 / src_fps if is_file_or_youtube and src_fps > 0 else 0.0
+
         while self.running:
+            iter_start = time.time()
             ret, frame = cap.read()
             if not ret:
-                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                continue
+                # Video ended: try rewinding to loop
+                rewound = cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                if rewound:
+                    ret, frame = cap.read()
+                # If rewind failed (e.g. stream token expired or disconnected), refresh capture
+                if not ret:
+                    cap.release()
+                    time.sleep(0.5)
+                    cap = self._open_capture()
+                    if not cap.isOpened():
+                        time.sleep(1.0)
+                    continue
 
             frame_count += 1
             now = time.time()
@@ -225,6 +322,11 @@ class Pipeline(threading.Thread):
             if frame_count % motion_skip == 0:
                 has_motion, motion_mask, motion_boxes = self.motion.check_motion(frame, roi_pixels)
             self.current_motion = has_motion
+            if has_motion:
+                self.last_motion_ts = now
+
+            # Motion linger window prevents intermittent drops and feeds consecutive frames to ByteTrack
+            should_scan = has_motion or (now - self.last_motion_ts < self.motion_linger) or (not self.motion_gate_enabled)
 
             # ----- left pane (motion) -----
             if motion_mask is None:
@@ -249,46 +351,73 @@ class Pipeline(threading.Thread):
                 cv2.line(right_pane, tuple(self.tripwire_coords[0]), tuple(self.tripwire_coords[1]),
                          (0, 255, 255), 2)
 
+            # If low-pixel mode is enabled, enhance frame contrast and upscale for YOLO
+            scale_factor = 1.0
+            frame_to_detect = frame
+            if self.low_pixel_mode:
+                frame_to_detect, scale_factor = self.enhancer.enhance(frame, upscale=True)
+                cv2.putText(right_pane, "HD BOOST: ON", (right_pane.shape[1] - 140, right_pane.shape[0] - 15),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
+
             scanning, detections = False, []
-            if has_motion:
+            model_tag = os.path.basename(self.model_path)
+            if should_scan:
                 if self.scheduler.request(self.stream_id, self.priority):
                     scanning = True
-                    cv2.putText(right_pane, "Tier-2 GPU: SCANNING", (10, 30),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
-                    detections = self.detector.detect_and_track(frame)
-                    if roi_pixels is not None and len(roi_pixels) > 2:
-                        rc = np.array(roi_pixels, dtype=np.int32)
-                        detections = [d for d in detections
-                                      if cv2.pointPolygonTest(rc, tuple(d['point']), False) >= 0]
+                    scan_label = f"Tier-2 GPU: SCANNING [{model_tag}]"
+                    if self.low_pixel_mode:
+                        scan_label += " [HD-BOOST]"
+                    cv2.putText(right_pane, scan_label, (10, 30),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 255, 255), 2)
+                    with self.detector_lock:
+                        active_detector = self.detector
+                    try:
+                        detections = active_detector.detect_and_track(frame_to_detect, scale=scale_factor)
+                    except Exception as e:
+                        detections = []
+
                     for d in detections:
                         tid, point = d['track_id'], d['point']
+                        center = d.get('center', point)
                         self.first_seen.setdefault(tid, now)
                         self.last_seen[tid] = now
+
+                        # Spatial trigger: feet for human/animal, centroid for vehicles/objects
                         if roi_pixels is not None and len(roi_pixels) > 2:
-                            if now - self.roi_last_fire.get(tid, 0.0) >= self.alert_cooldown:
-                                self.roi_last_fire[tid] = now
-                                self._trigger(d, "roi_breach", frame, now)
+                            rc = np.array(roi_pixels, dtype=np.int32)
+                            check_pt = point if d['bucket'] in ('human', 'animal') else center
+                            if cv2.pointPolygonTest(rc, tuple(check_pt), False) >= 0:
+                                if now - self.roi_last_fire.get(tid, 0.0) >= self.alert_cooldown:
+                                    self.roi_last_fire[tid] = now
+                                    self._trigger(d, "roi_breach", frame, now)
                         elif self.tripwire is not None:
-                            # Fallback: tripwire crossing mode (when no ROI is set)
                             if self.track_history.get(tid):
                                 direction = self.tripwire.update(tid, self.track_history[tid][-1], point, now)
                                 if direction:
                                     self._trigger(d, direction, frame, now)
+                        else:
+                            # Full-frame fallback: if neither custom ROI polygon nor tripwire is set, monitor entire frame
+                            if now - self.roi_last_fire.get(tid, 0.0) >= self.alert_cooldown:
+                                self.roi_last_fire[tid] = now
+                                self._trigger(d, "zone_detected", frame, now)
+
                         self.track_history.setdefault(tid, []).append(point)
                         if len(self.track_history[tid]) > 30:
                             self.track_history[tid].pop(0)
+
+                    # Zero-drop policy: draw and show ALL detected objects on right pane
                     for d in detections:
                         box = d['bbox']
                         color = BUCKET_COLORS.get(d['bucket'], (0, 255, 0))
                         cv2.rectangle(right_pane, (int(box[0]), int(box[1])), (int(box[2]), int(box[3])), color, 2)
-                        cv2.putText(right_pane, f"{d['bucket']}:{d['class_name']}",
-                                    (int(box[0]), int(box[1]) - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
+                        cv2.putText(right_pane, f"{d['bucket']}:{d['class_name']} {d['conf'] * 100:.0f}%",
+                                    (int(box[0]), max(20, int(box[1]) - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
                 else:
-                    cv2.putText(right_pane, "Tier-2 GPU: WAITING (slot busy)", (10, 30),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 200, 255), 2)
+                    cv2.putText(right_pane, f"Tier-2 GPU: WAITING [{model_tag}]", (10, 30),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 200, 255), 2)
             else:
-                cv2.putText(right_pane, "Tier-2 GPU: IDLE (Sleeping)", (10, 30),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (100, 100, 100), 2)
+                cv2.putText(right_pane, f"Tier-2 GPU: IDLE [{model_tag}]", (10, 30),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.65, (100, 100, 100), 2)
             self.current_scanning = scanning
             self.current_objects = len(detections)
 
@@ -309,7 +438,15 @@ class Pipeline(threading.Thread):
             combined = np.hstack((left_pane, right_pane)) if self.show_motion else right_pane
             _, buf = cv2.imencode('.jpg', combined)
             self.latest_frame = buf.tobytes()
-            time.sleep(0.01)
+
+            if frame_interval > 0:
+                elapsed = time.time() - iter_start
+                if elapsed < frame_interval:
+                    time.sleep(frame_interval - elapsed)
+                else:
+                    time.sleep(0.001)
+            else:
+                time.sleep(0.01)
 
         if self.clips_enabled and self.recorder.is_recording():
             self._finalize_incident(time.time())
